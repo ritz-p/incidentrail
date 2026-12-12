@@ -18,14 +18,14 @@ const LIMIT: usize = 128;
 type Time = DateTime<Utc>;
 
 #[derive(Clone, Copy, Serialize, PartialEq, Eq, PartialOrd, Ord)]
-struct Scope<'a> {
+pub(super) struct Scope<'a> {
     env: &'a str,
     account: &'a str,
     region: &'a str,
 }
 
 impl<'a> Scope<'a> {
-    fn of(e: &'a Event) -> Self {
+    pub(super) fn of(e: &'a Event) -> Self {
         let (env, account) = scope(e);
         Self {
             env,
@@ -35,7 +35,7 @@ impl<'a> Scope<'a> {
     }
 }
 
-fn service(e: &Event) -> &str {
+pub(super) fn service(e: &Event) -> &str {
     e.tags
         .get("service")
         .map(String::as_str)
@@ -322,7 +322,7 @@ static VARIABLE: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
-fn template(e: &Event) -> String {
+pub(super) fn template(e: &Event) -> String {
     let msg: String = e.message.chars().take(512).collect();
     VARIABLE
         .replace_all(&msg, "<?>")
@@ -413,6 +413,7 @@ fn patterns<'a>(rows: &[&'a Event], window: Duration, cfg: &AnalysisConfig) -> V
 
 #[derive(Serialize)]
 struct Candidate<'a> {
+    attribution: super::diagnosis::Assessment<'a>,
     #[serde(flatten)]
     scope: Scope<'a>,
     service: &'a str,
@@ -430,6 +431,7 @@ struct Candidate<'a> {
 }
 
 fn rank<'a>(events: &'a [Event], edges: &[Edge<'a>], cfg: &AnalysisConfig) -> Vec<Candidate<'a>> {
+    let peers = super::diagnosis::Peers::new(events);
     let mut first = Map::new();
     let mut changes = Map::new();
     let mut services = Map::new();
@@ -535,9 +537,14 @@ fn rank<'a>(events: &'a [Event], edges: &[Edge<'a>], cfg: &AnalysisConfig) -> Ve
             evidence.extend(edge.evidence.iter().take(2).copied());
             evidence.push(*id);
         }
+        let attribution = peers.assess(&rows, resource_key, errors, cfg);
+        if attribution.role == "localized" {
+            evidence.extend(&attribution.support);
+        }
         let mut seen = Set::new();
         evidence.retain(|id| seen.insert(*id));
         ranking.push(Candidate {
+            attribution,
             scope,
             service: name,
             format,
@@ -553,7 +560,17 @@ fn rank<'a>(events: &'a [Event], edges: &[Edge<'a>], cfg: &AnalysisConfig) -> Ve
             evidence,
         });
     }
-    ranking.sort_by_key(|c| Reverse((c.score, c.errors)));
+    ranking.sort_by_key(|c| {
+        let a = &c.attribution;
+        let localized = a.role == "localized";
+        Reverse((
+            localized,
+            localized && a.kind == "ecs_task",
+            c.score,
+            a.role != "impact",
+            c.errors,
+        ))
+    });
     ranking
 }
 
