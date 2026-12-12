@@ -102,6 +102,11 @@ pub(super) fn event(s: &str, format: &str) -> Result<Event, &'static str> {
         manual: format == "manual",
         ..Default::default()
     };
+    for token in msg.split_ascii_whitespace() {
+        if let Some((k, v)) = token.split_once('=') {
+            super::tags::insert(&mut e.tags, k, v.trim_end_matches(','))
+        }
+    }
     for kv in KV.captures_iter(msg) {
         let value = &kv[2];
         match kv[1].to_ascii_lowercase().as_str() {

@@ -2,6 +2,7 @@
 mod edge;
 mod object;
 mod plain;
+mod tags;
 mod time;
 pub use time::{timestamp, valid_zone};
 
@@ -197,6 +198,7 @@ impl Import<'_> {
     fn send(&mut self, mut event: Event, line: u64, raw: String) {
         self.seen = true;
         object::normalize(&mut event, self.options);
+        tags::normalize(&mut event);
         event.source = self.source.into();
         event.line = line;
         event.raw = raw;

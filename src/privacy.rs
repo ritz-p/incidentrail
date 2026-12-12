@@ -157,6 +157,19 @@ impl Mask {
             &original,
         );
         e.account = self.alias("ACCOUNT", &e.account);
+        for (key, value) in &mut e.tags {
+            let alias = match key.as_str() {
+                "account" => self.alias("ACCOUNT", value),
+                "host" | "cluster" => self.alias("RESOURCE", value),
+                _ if value == &original => e.resource.clone(),
+                _ => self.text(value),
+            };
+            if matches!(key.as_str(), "host" | "cluster" | "account") && value.len() >= 3 {
+                e.raw = e.raw.replace(value.as_str(), &alias);
+                e.message = e.message.replace(value.as_str(), &alias);
+            }
+            *value = alias;
+        }
         let mut structured = false;
         if let Ok(mut val @ (Value::Object(_) | Value::Array(_))) = serde_json::from_str(&e.raw) {
             self.value(&mut val);

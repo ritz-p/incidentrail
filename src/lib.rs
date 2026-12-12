@@ -26,6 +26,7 @@ pub struct Event {
     pub service: String,
     pub resource: String,
     pub resources: Vec<ResourceRef>,
+    pub tags: std::collections::BTreeMap<String, String>,
     pub resource_type: String,
     pub region: String,
     pub account: String,
