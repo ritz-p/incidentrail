@@ -356,6 +356,23 @@ impl Import<'_> {
                 continue;
             }
             match encoding {
+                Encoding::Plain if self.options.parser.is_some() => {
+                    let parser = self.options.parser.as_ref().unwrap();
+                    let Some(groups) = parser.captures(raw) else {
+                        self.issue(
+                            start,
+                            "custom parser did not match",
+                            "check the file suffix and named capture pattern",
+                        );
+                        continue;
+                    };
+                    let v: Value = parser
+                        .capture_names()
+                        .flatten()
+                        .filter_map(|key| groups.name(key).map(|m| (key, Value::from(m.as_str()))))
+                        .collect();
+                    self.value(&v, &Value::Null, "custom", start, Some(raw));
+                }
                 Encoding::JsonLines => self.json(raw, start, format),
                 Encoding::Delimited(delimiter) => {
                     self.csv(raw, start, format, delimiter, &mut headers)
@@ -484,7 +501,17 @@ impl Import<'_> {
             self.issue(1, "unsupported format", CHECK);
             return Detection::default();
         }
-        let (detection, encoding) = detect(&String::from_utf8_lossy(sample), self.source, &setting);
+        let (detection, encoding) = if self.options.parser.is_some() {
+            (
+                Detection {
+                    format: "custom".into(),
+                    confidence: 100,
+                },
+                Encoding::Plain,
+            )
+        } else {
+            detect(&String::from_utf8_lossy(sample), self.source, &setting)
+        };
         let data = sample.chain(reader);
         match encoding {
             Encoding::Document => self.document(data, &detection.format),

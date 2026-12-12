@@ -4,15 +4,45 @@ use regex::{Captures, Regex};
 use serde_json::Value;
 use std::collections::HashMap;
 pub struct Mask {
+    keys: Vec<String>,
     patterns: Vec<(&'static str, Regex)>,
     literals: Vec<String>,
     aliases: HashMap<&'static str, HashMap<String, String>>,
 }
 impl Mask {
+    pub fn configured(
+        literals: Vec<String>,
+        keys: &[String],
+        patterns: &[String],
+    ) -> Result<Self, String> {
+        let mut mask = Self::new(literals);
+        for key in keys {
+            if key.trim().is_empty() {
+                return Err("empty mask key".into());
+            }
+            mask.keys.push(key.to_lowercase());
+            let re = Regex::new(&format!(
+                r#"(?i)(?:^|[^\w]){}["']?\s*[:=]\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s,;]+)"#,
+                regex::escape(key)
+            ))
+            .map_err(|_| "invalid mask key")?;
+            mask.patterns.insert(0, ("SECRET", re));
+        }
+        for pattern in patterns {
+            let re = Regex::new(pattern).map_err(|_| "invalid mask pattern")?;
+            if re.is_match("") {
+                return Err("mask pattern must not match empty text".into());
+            }
+            mask.patterns.insert(0, ("CUSTOM", re));
+        }
+        Ok(mask)
+    }
     pub fn new(mut literals: Vec<String>) -> Self {
         literals.retain(|s| !s.is_empty());
         literals.sort_by_key(|s| std::cmp::Reverse(s.len()));
         let patterns=[
+     ("SECRET",r#"(?i)\b(?:client[-_]?secret|private[-_]?key|refresh[-_]?token|x[-_]?auth[-_]?token|passphrase|pwd|api[-_]?secret)["']?\s*[:=]\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\r\n"}]+)"#),
+     ("SECRET",r#"(?i)\b[a-z][a-z0-9+.-]*://[^\s/@]+:[^\s/@]+@"#),
      ("SECRET",r#"(?i)\b(?:authorization|proxy-authorization|(?:set-)?cookie|access[-_]?token|session[-_]?token|password|passwd|secret(?:accesskey)?|x-api-key|api_key|token|credential|accesskeyid)["']?\s*[:=]\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\r\n"}]+)"#),
      ("SECRET",r"(?i)\b(?:bearer|basic)\s+[^\s,;]+|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[\w-]+\.[\w-]+\.[\w-]+"),
      ("QUERY",r#"\?[^\s"'<>\\]+"#),
@@ -24,6 +54,7 @@ impl Mask {
      ("USER",r#"(?i)\b(?:username|user_name|user|principalid|resource(?:name|_id)?|bucketname|clustername|functionname)["']?\s*[:=]\s*["']?[^"',\s}]+"#)
     ].into_iter().map(|(k,s)|(k,Regex::new(s).unwrap())).collect();
         Self {
+            keys: vec![],
             patterns,
             literals,
             aliases: HashMap::new(),
@@ -79,9 +110,13 @@ impl Mask {
                         "apikey",
                         "accesskey",
                         "credential",
+                        "privatekey",
+                        "passphrase",
+                        "pwd",
                     ]
                     .iter()
                     .any(|s| key.contains(s))
+                        || self.keys.contains(&k.to_lowercase())
                     {
                         Some("SECRET")
                     } else if ["username", "user", "principalid", "email"].contains(&key.as_str()) {

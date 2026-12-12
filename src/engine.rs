@@ -18,6 +18,8 @@ pub struct Config {
     pub timezone: String,
     pub input_timezone: String,
     pub mask: Vec<String>,
+    pub mask_keys: Vec<String>,
+    pub mask_patterns: Vec<String>,
     pub files: Vec<FileRule>,
     pub resources: Vec<crate::bindings::Binding>,
     pub rules: Vec<Rule>,
@@ -26,6 +28,7 @@ pub struct Config {
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct FileRule {
+    pub parser: String,
     pub env: String,
     pub account: String,
     pub region: String,
@@ -109,6 +112,7 @@ pub struct Engine {
     max: usize,
     mask: Option<Mask>,
     patterns: Vec<Regex>,
+    parsers: Vec<Option<Regex>>,
     remaining: usize,
     catalog: crate::resource::Catalog,
     inventory: crate::bindings::Inventory,
@@ -151,7 +155,30 @@ impl Engine {
             .iter()
             .map(|r| Regex::new(&r.pattern).map_err(|_| "invalid classification regex"))
             .collect::<Result<Vec<_>, _>>()?;
-        let mut mask = (!private).then(|| Mask::new(std::mem::take(&mut cfg.mask)));
+        let parsers = cfg
+            .files
+            .iter()
+            .map(|file| {
+                if file.parser.is_empty() {
+                    return Ok(None);
+                }
+                let re = Regex::new(&file.parser).map_err(|_| "invalid file parser")?;
+                if !matches!(file.format.as_str(), "" | "auto")
+                    || !re.capture_names().flatten().any(|name| name == "timestamp")
+                {
+                    return Err(
+                        "file parser requires a named timestamp capture and no explicit format",
+                    );
+                }
+                Ok(Some(re))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let redactor = Mask::configured(
+            std::mem::take(&mut cfg.mask),
+            &cfg.mask_keys,
+            &cfg.mask_patterns,
+        )?;
+        let mut mask = (!private).then_some(redactor);
         if cfg.title.is_empty() {
             cfg.title = "Incident timeline".into()
         }
@@ -172,6 +199,7 @@ impl Engine {
             cfg,
             filter,
             patterns,
+            parsers,
             max,
             mask,
             report,
@@ -185,7 +213,13 @@ impl Engine {
             timezone: self.cfg.input_timezone.clone(),
             ..Default::default()
         };
-        let file_rule = self.cfg.files.iter().find(|f| name.ends_with(&f.suffix));
+        let index = self
+            .cfg
+            .files
+            .iter()
+            .position(|f| name.ends_with(&f.suffix));
+        let file_rule = index.map(|i| &self.cfg.files[i]);
+        opt.parser = index.and_then(|i| self.parsers[i].clone());
         if let Some(f) = file_rule {
             if !f.timezone.is_empty() {
                 opt.timezone = f.timezone.clone()
@@ -198,6 +232,7 @@ impl Engine {
             opt.format = f.format.clone();
         }
         if !forced.is_empty() {
+            opt.parser = None;
             opt.format = forced.into()
         }
         let r = &mut self.report;

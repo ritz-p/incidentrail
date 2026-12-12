@@ -61,6 +61,7 @@ pub struct Detection {
 }
 #[derive(Default, Debug, Clone)]
 pub struct InputOptions {
+    pub parser: Option<regex::Regex>,
     pub format: String,
     pub timezone: String,
     pub offset_ms: i64,
