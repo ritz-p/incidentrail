@@ -1,0 +1,68 @@
+{
+  "tasks": [
+    {
+      "taskArn": "arn:aws:ecs:us-west-2:123456789012:task/shop/11111111111111111111111111111111",
+      "group": "service:checkout",
+      "startedAt": "2026-01-01T10:00:00Z",
+      "lastStatus": "RUNNING",
+      "attachments": [
+        {
+          "type": "ElasticNetworkInterface",
+          "details": [
+            {
+              "name": "networkInterfaceId",
+              "value": "eni-44444444444444444"
+            },
+            {
+              "name": "privateIPv4Address",
+              "value": "10.42.0.10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "taskArn": "arn:aws:ecs:us-west-2:123456789012:task/shop/22222222222222222222222222222222",
+      "group": "service:payments",
+      "startedAt": "2026-01-01T10:00:00Z",
+      "lastStatus": "RUNNING",
+      "attachments": [
+        {
+          "type": "ElasticNetworkInterface",
+          "details": [
+            {
+              "name": "networkInterfaceId",
+              "value": "eni-55555555555555555"
+            },
+            {
+              "name": "privateIPv4Address",
+              "value": "10.42.0.11"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "taskArn": "arn:aws:ecs:us-west-2:123456789012:task/shop/33333333333333333333333333333333",
+      "group": "service:payments",
+      "startedAt": "2026-01-01T12:02:15.000Z",
+      "lastStatus": "RUNNING",
+      "attachments": [
+        {
+          "type": "ElasticNetworkInterface",
+          "details": [
+            {
+              "name": "networkInterfaceId",
+              "value": "eni-66666666666666666"
+            },
+            {
+              "name": "privateIPv4Address",
+              "value": "10.42.0.12"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "failures": []
+}

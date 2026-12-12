@@ -1,0 +1,13 @@
+{
+  "TargetHealthDescriptions": [
+    {
+      "Target": {
+        "Id": "10.42.0.10",
+        "Port": 8080
+      },
+      "TargetHealth": {
+        "State": "healthy"
+      }
+    }
+  ]
+}

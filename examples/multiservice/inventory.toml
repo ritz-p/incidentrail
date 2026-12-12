@@ -1,0 +1,21 @@
+[[snapshots]]
+target_group = "arn:aws:elasticloadbalancing:us-west-2:123456789012:targetgroup/checkout/3333333333333333"
+valid_from = "2026-01-01T12:00:00.000Z"
+valid_to = "2026-01-01T12:10:00.000Z"
+target_groups = "snapshots/groups.json"
+load_balancers = "snapshots/albs.json"
+target_health = "snapshots/checkout.json"
+network_interfaces = "snapshots/enis.json"
+tasks = "snapshots/tasks.json"
+environment = "exercise"
+
+[[snapshots]]
+target_group = "arn:aws:elasticloadbalancing:us-west-2:123456789012:targetgroup/payments/4444444444444444"
+valid_from = "2026-01-01T12:00:00.000Z"
+valid_to = "2026-01-01T12:10:00.000Z"
+target_groups = "snapshots/groups.json"
+load_balancers = "snapshots/albs.json"
+target_health = "snapshots/payments.json"
+network_interfaces = "snapshots/enis.json"
+tasks = "snapshots/tasks.json"
+environment = "exercise"
