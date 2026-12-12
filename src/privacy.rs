@@ -232,6 +232,9 @@ impl Mask {
             };
             r.kind = self.text(&r.kind);
             r.id = self.alias(prefix, &raw);
+            if r.kind == "target" && e.format == "alb" {
+                e.metadata["target"] = Value::String(r.id.clone());
+            }
             for field in [&mut e.task_id, &mut e.container_id] {
                 if *field == raw {
                     *field = r.id.clone()
