@@ -1,65 +1,62 @@
-# planorama との連携案
+# planorama の構成図とログを照合する
 
-2026-12-13 の調査に基づく v0.3 以降の提案です。現時点でこの形式の入出力や構成図連携は実装していません。planorama 本体に変更はありません。
+[planorama](https://github.com/ritz-p/planorama) で生成した SVG を incidentrail の HTML レポートから開けます。ログで観測したリソースを図のノードに割り当て、障害の前後で HTTP 失敗率やエラー件数がどう変化したかを確認できます。ブラウザ内で処理が完結し、planorama のインストールやクラウドへの接続は不要です。
 
-## 既存のインターフェース
+## サンプルで試す
 
-[ritz-p/planorama](https://github.com/ritz-p/planorama) は Terraform plan JSON を受け取り、SVG または単一 HTML を生成します。[ブラウザ用 API](https://github.com/ritz-p/planorama/blob/main/docs/browser.md) と [Rust のインベントリ処理](https://github.com/ritz-p/planorama/blob/main/src/resource_inventory.rs) には `inspect_resources` があります。行には state、selector、元の address、resource_type、module、mode と current / deposed の件数があります。同一アドレスの各世代の生データや ARN は含みません。
+```sh
+cargo run --release --locked -- sample example-data
+cargo run --release --locked -- analyze example-data/logs --config example-data/report.toml --output example.html
+```
 
-[生成済み SVG 例](https://github.com/ritz-p/planorama/blob/main/examples/diagram.svg) には architecture-entities、resource-references のメタデータ、および data-architecture-id や data-terraform-address などの属性があります。[HTML ビューアー](https://github.com/ritz-p/planorama/blob/main/docs/viewer.md) は選択、状態を区別した検索、関連リソースの移動に対応します。図の表示対象が絞られている場合もあります。DOM の属性や要素 ID の生成規則を恒久的な接続仕様として使うと、表示方法の変更で対応付けが壊れます。
+1. `example.html` の「構成図」で「構成図 SVG を開く」を押し、[架空の 2 ノードの図](../examples/planorama-sample.svg) を選びます。
+2. `aws_lb.demo` を選択し、「ログ上のリソース」で ALB を選びます。候補は検索ごとに最大 250 件です。種別、表示名、環境、アカウント、リージョンなど、実際に記録された値を確認してください。同一リソースを複数のノードには割り当てられません。「対応なし」で解除できます。
+3. 「先頭から」を 1 分に変更し、再生するか、スライダーまたは時刻入力で障害時刻に移動します。1 倍、2 倍、10 倍で再生でき、末尾から再生すると先頭に戻ります。
+4. ノードを選ぶと当該期間と直前の同じ長さの期間の HTTP 失敗率、母数、直近 5 件までのイベントが表示されます。各記録で出典を確認し、「全期間のログへ」でリソースに絞り込んだ一覧を開けます。
 
-## 対応付け
+実際の調査では対象時点に適用済みの構成かを確認してください。Terraform plan には予定変更も含まれます。対応は図を開いている間、レポート全期間にわたり固定されます。世代が入れ替わる場合は期間を分け、同名のリソースや別々に匿名化した名前を根拠に推測で割り当てないでください。
 
-1. 利用者が対象時点を確認した構成図に一意な `diagram_id` を割り当てます。plan は予定構成を含み、適用実績を証明しません。作成時刻と適用確認時刻を別々に残します。
-2. 構成側では state、元の Terraform アドレス、mode、世代を組にします。単独 plan なら state は null を使います。名前付き state の selector は分割せず、そのまま渡します。配列添字、for_each キー、モジュール階層は保持します。current と deposed を判別できなければ候補に留めます。
-3. ローカルで明示した対応表を最優先し、次にアカウント・リージョンを含む ARN の完全一致を使います。ARN は別途用意された許可済みの一覧からのみ取得します。最後に種別・アカウント・リージョン・リソース名を併用した一致を候補にします。候補が複数、時点が不整合、図の対象外の場合は自動確定しません。ECS タスクとサービスの関係も、識別子の単純な部分一致で結びません。
-4. 手元の対応表には `resource`、`selector`、`generation`、`valid_from`、`valid_to` を持たせ、必要に応じてキーの失効と再利用を区別します。規則の競合とイベント未対応件数を別枠で提示します。時刻不明のイベントは期間限定の対応に自動適用しません。
-5. 結果に共有用の一時的な resource_key を付けます。図とイベントに同じ一時キーだけを渡し、元の対応表を隔離します。[planorama の匿名化](https://github.com/ritz-p/planorama/blob/main/docs/anonymization.md) と incidentrail の別々の仮名を、名前が同じという理由で対応させることはできません。インベントリも元の識別情報を含むため、共有対象から除外します。
+## 読み方
 
-## 共通 JSON の例
+- タイムラインの絞り込みから独立して、保持された時刻付きイベントを使います。集計は指定ミリ秒を含む直近 1、5、15 分、または先頭からの累計です。時刻不明の件数を別に表示します。複数リソースに関係するイベントは各リソースで 1 件ずつ数えるため、ノード合計は全体件数と異なることがあります。
+- HTTP 失敗率はステータス 100–599 のうち 400–599 の割合です。分母ゼロは不明です。赤は失敗率 5% 以上、黄はそれ以外でエラーイベントあり、緑は期間内に観測がありエラーなし、灰は未対応または観測なしを示します。緑だけで復旧を判断できません。
+- 破線と隣接ノードは構成上の静的な関係です。通信の向き、障害の原因や伝播経路を表しません。ログの証拠と合わせて判断してください。
 
-架空の局所的な対応です。構成側は `resources`、ログ側は `events` と `buckets` を供給し、任意のオフライン変換器で結合します。図から生成する target は図ごとの不透明な識別子です。
+## SVG の互換性と取り扱い
+
+[生成例](https://github.com/ritz-p/planorama/blob/main/examples/diagram.svg) の `g[data-architecture-id][data-terraform-address]` を抽出し、座標を手掛かりにカードを再配置します。元の SVG の描画要素、スタイルやスクリプトはレポートに挿入しません。Terraform の変更色や正確なレイアウトは元の図で確認してください。
+
+`architecture-relationships` メタデータの `from` と `to` を同一 state 内で解決します。複数 state の図は要素 ID とメタデータ ID の `state-<hex>-` 接頭辞で区別します。自己参照と端点が見つからない関係は省略し、件数を表示します。別 state 間の関係や図に含まれないリソースは補完しません。上限は 8 MiB、500 ノード、4,000 関係です。同一 state 内の重複 ID、DOCTYPE、エンティティ宣言、XML スタイルシートは受け付けません。planorama の出力形式が変わると読み込めない場合があります。
+
+図の名前はマスクされません。スクリーンショットの共有に注意してください。対応表は保存されず、「図を閉じる」、別の図を選ぶ、ページを再読み込みする操作で破棄されます。
+
+## 集計 JSON
+
+「集計 JSON を保存」で、対応済みノードごとに現在の集計期間を 1 件ずつ `incidentrail-overlay.json` に出力できます。
 
 ```json
 {
   "schema": "incidentrail.overlay/1",
-  "diagram_id": "demo-v3",
-  "as_of": "2026-01-01T00:00:00Z",
-  "applied_at": null,
+  "diagram_id": "31415926535897932384626433832795",
   "resources": [
-    {"resource_key": "r1", "target": "node-A", "type": "aws_ecs_service"}
-  ],
-  "events": [
-    {
-      "id": "e42",
-      "utc": "2026-01-01T00:00:13.405Z",
-      "resource_key": "r1",
-      "match": "explicit",
-      "kind": "health_failed",
-      "severity": "error",
-      "evidence": {"source": "F002", "record": 9}
-    }
+    {"resource_key": "r1", "target": "N1", "match": "explicit"}
   ],
   "buckets": [
     {
       "resource_key": "r1",
-      "from": "2026-01-01T00:00:00Z",
-      "to": "2026-01-01T00:01:00Z",
+      "from": "2026-01-01T00:00:00.000Z",
+      "to": "2026-01-01T00:01:00.000Z",
       "requests": 120,
       "failed": 6,
+      "total": 121,
+      "errors": 7,
       "coverage": "partial"
     }
-  ]
+  ],
+  "events": []
 }
 ```
 
-時刻は UTC の RFC 3339、期間は開始を含み終了を含まない区間です。照合の根拠は explicit、arn、name_candidate、unknown に分けます。後ろの 2 種は自動的に確定表示しません。集計と個別イベントは別系列です。母数ゼロならエラー率は不明です。欠測や部分取り込み時は coverage に明示し、欠測を成功として数えません。未対応のメジャー版、異なる diagram_id、重複 ID、壊れた参照や期間は診断して処理を止めます。生ログ、Terraform 属性値、機密の対応表を埋め込まず、文字列はテキストとして描画します。
+`diagram_id` は読み込みごとに生成する乱数、`target` は図の抽出順で付けた番号です。`resource_key` は図内限定の連結用キーです。`from` 以上 `to` 未満の UTC 区間で、`requests` と `failed` は HTTP の総数と失敗数、`total` と `errors` は全イベント数とエラーイベント数を表します。取り込み失敗、件数制限や時刻不明があれば `coverage` は `partial`、それ以外は `unknown` です。ログ自体の完全性は保証できません。
 
-## 画面と責務
-
-- 構成図は既存の線種や Terraform 変更色を保持します。ログについては別の枠、バッジ、パターンを重ねます。静的依存線から障害伝播は推論しません。実際に複数箇所で観測したリクエストの情報は識別子と時刻を添え、別の表示切替を設けます。
-- 再生・一時停止、1 倍 / 2 倍 / 10 倍、指定時刻移動で、選択窓の失敗率、母数、欠測状態、直近のヘルスチェックを更新します。色だけに頼らず値も表示します。選択したリソースから対応イベント、照合根拠、出典を開きます。
-- 同幅の前後区間を比較し、エラーの減少と人が記録した復旧確認を区別します。複数障害の区間をまたがないか、対応するサービスと時刻を利用者が確認します。
-- planorama には、描画対象ごとの一時キーを取得するバージョン付き一覧と、ローカル JSON を利用者が選ぶ任意の表示機能を提案します。incidentrail 側には対応表照合、匿名化済み交換ファイルの生成、単独での整合性検証を追加します。双方とも相手側のバイナリや API を起動時依存に加えません。
-
-最初の結合テストでは名前が同じ別 state、世代交代、別リージョン、欠測、時計補正、図からの除外、元 ARN の漏えい、匿名化を別々に行ったファイルの混在を検証します。
+元の識別子や個別ログを含めず、`events` は空配列で出力します。集計値や時間帯にも機密情報が含まれ得るため、共有前に確認してください。現状の JSON は集計の持ち出し用です。再読み込みや planorama 本体での表示には対応していません。

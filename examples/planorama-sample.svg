@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 170" width="680" height="170">
+ <title>Fictional order service · planorama compatibility fixture</title>
+ <metadata id="architecture-relationships">[{"from":"front","to":"app","kind":"dependency"}]</metadata>
+ <path d="M300 85H380" stroke="#7186ab" stroke-dasharray="5 5"/>
+ <g data-architecture-id="front" data-terraform-address="aws_lb.demo">
+  <rect x="20" y="20" width="280" height="130" fill="#dbeafe"/>
+  <text x="40" y="90">aws_lb.demo</text>
+ </g>
+ <g data-architecture-id="app" data-terraform-address="aws_ecs_service.demo">
+  <rect x="380" y="20" width="280" height="130" fill="#dbeafe"/>
+  <text x="400" y="90">aws_ecs_service.demo</text>
+ </g>
+</svg>

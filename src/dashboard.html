@@ -168,6 +168,22 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
  .event>span:nth-child(4){grid-column:1/3;grid-row:2}.event>span:nth-child(5){text-align:right}
  .event .tag{font-size:11px;max-width:110px}.head,.hint{display:none}
 }
+#topoLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,29%);gap:16px}
+#topoSummary{margin:12px 0}
+#topoLayout aside{display:flex;flex-direction:column;gap:9px;min-width:0}
+#topoLayout select{width:100%;max-width:100%}
+#topoName{margin-bottom:4px;color:var(--note)}
+#topoCursor{accent-color:var(--accent);min-width:min(150px,100%)}
+#topoScroll{max-height:560px;min-height:200px;overflow:auto;border:1px solid var(--stroke);border-radius:9px;background:radial-gradient(var(--grid) 1px,transparent 1px) 0 0/18px 18px,var(--shade)}
+#topoMap{position:relative}
+#topoMap svg{position:absolute;inset:0;stroke:var(--dim);opacity:.62;stroke-dasharray:4 5;pointer-events:none}
+#topoMap button{position:absolute;display:grid;gap:3px;text-align:left;justify-items:stretch;grid-template-columns:1fr;width:220px;height:96px;padding:10px 12px;border-left:4px solid var(--dim);background:var(--surface)}
+#topoMap button:hover,#topoMap button[aria-pressed=true]{background:var(--hover);outline:2px solid var(--note);outline-offset:2px;color:var(--fg)}
+#topoMap button>*{min-width:0;text-overflow:ellipsis;overflow:hidden}
+#topoEvidence{gap:5px}
+#topoRelated{gap:5px;max-height:90px;overflow:auto}
+#topoBody .hint{margin-top:14px}
+@media(max-width:800px){#topoLayout{grid-template-columns:minmax(0,1fr)}#topoScroll{max-height:340px}}
 </style>
 </head>
 <body>
@@ -192,6 +208,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <button class="on" data-tab="overview"><i data-icon="trail"></i><span data-t="タイムライン|Timeline"></span></button>
 <button data-tab="resources"><i data-icon="server"></i><span data-t="リソース|Resources"></span><span class="chip" id="resourceCount"></span></button>
 <button data-tab="analysis"><i data-icon="trend"></i><span data-t="分析|Analysis"></span></button>
+<button data-tab="topology"><i data-icon="lanes"></i><span data-t="構成図|Topology"></span></button>
 <button data-tab="diagnostics"><i data-icon="file"></i><span data-t="入力ファイル|Sources"></span><span class="chip" id="fileCount"></span></button>
 <div class="grow wide"></div><span id="parseInfo" class="muted wide"></span>
 </nav>
@@ -273,6 +290,49 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <p class="muted" style="margin-block:12px" data-t="複数の行に同じイベントが含まれる場合があります。エラーには HTTP 以外の失敗も含みます。判定保留には観測不足が含まれます。|One event can appear under several resources. Errors include non-HTTP failures. Unknown includes insufficient evidence."></p>
 </section>
 <section id="analysis" hidden></section>
+<section id="topology" class="panel" hidden>
+ <div class="bar">
+  <h2><i data-icon="lanes"></i>planorama</h2>
+  <span class="muted grow" data-t="図の名前は匿名化されません。ローカルでのみ照合してください。|Diagram names are not masked. Only open trusted local diagrams."></span>
+  <button id="topoLoad" data-t="構成図 SVG を開く|Open diagram SVG"></button>
+  <input id="topoFile" type="file" accept=".svg,image/svg+xml" hidden>
+  <button id="topoClear" hidden data-t="図を閉じる|Close diagram"></button>
+ </div>
+ <div class="pad">
+  <p id="topoError" role="alert" class="red"></p>
+  <p id="topoHelp" class="muted" data-t="planorama の SVG を選び、Terraform の各ノードにログのリソースを対応付けます。対応表はこのタブ内に限り保持します。|Choose a planorama SVG, then map each Terraform node to a log resource. Bindings last only in this tab."></p>
+  <div id="topoBody" hidden>
+   <div class="flex">
+    <button id="topoPlay"></button>
+    <select id="topoSpeed" data-label="再生速度|Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="10" selected>10×</option></select>
+    <select id="topoWindow" data-label="集計期間|Lookback"><option value="60000">1 min</option><option value="300000">5 min</option><option value="900000">15 min</option><option value="0" selected data-t="先頭から|Since start"></option></select>
+    <input id="topoCursor" type="range" class="grow" data-label="再生位置|Playhead">
+    <input id="topoTime" type="datetime-local" step="0.001" data-label="表示時刻|Time">
+    <span id="topoZone" class="muted"></span>
+   </div>
+   <p class="muted" id="topoSummary"></p>
+   <div id="topoLayout">
+    <div id="topoScroll"><div id="topoMap"></div></div>
+    <aside>
+     <label data-t="構成上のノード|Diagram node" for="topoNode"></label>
+     <select id="topoNode"></select>
+     <div id="topoName" class="mono"></div>
+     <div id="topoRelated" class="flex"></div>
+     <label data-t="ログ上のリソース|Observed resource" for="topoResource"></label>
+     <input type="search" id="topoFind" data-label="リソース名・種別・キーで検索|Search resources by name, kind or key">
+     <select id="topoResource"></select>
+     <span id="topoChoices" class="muted"></span>
+     <div id="topoMetrics"></div>
+     <div id="topoEvidence" class="flex"></div>
+     <button id="topoDrill" data-t="全期間のログへ|Explore all timestamps"></button>
+     <button id="topoExport" data-t="集計 JSON を保存|Save aggregate JSON"></button>
+    </aside>
+   </div>
+   <p class="hint" data-t="赤は HTTP 失敗率 5% 以上、黄はその他のエラーあり、緑は期間内でエラー未観測、灰は未対応または観測なし。色は原因を示しません。|Red indicates ≥5% HTTP failures, amber other errors, green no observed errors, grey no mapping or data. Colors do not identify causes."></p>
+  </div>
+ </div>
+ <div class="foot" data-t="破線は静的な関係です。数値は表示時刻までの保持ログの集計で、タイムラインの絞り込みとは独立しています。|Dashed lines are static relationships. Counts use retained logs through the playhead, independently of timeline filters."></div>
+</section>
 <section id="diagnostics" hidden></section>
 <footer class="flex"><i data-icon="shield"></i><span data-t="ローカルレポート · 共有前に機密情報と注釈を確認してください。|Local report · Review sensitive data and notes before sharing."></span></footer>
 </main>
@@ -1160,6 +1220,7 @@ document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{
  draw();
 });
 window.addEventListener("resize",draw);
+/*__TOPOLOGY__*/
 translate();filter();
 </script>
 </body>

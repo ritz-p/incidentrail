@@ -144,6 +144,46 @@ $probe = @'
    id('close').click();
   }
   document.querySelector('[data-tab="overview"]').click();
+  {
+   document.querySelector('[data-tab="topology"]').click();
+   const shape='<svg xmlns="http://www.w3.org/2000/svg"><metadata id="architecture-relationships">[{"from":"a","to":"b"}]</metadata><g data-architecture-id="a" data-terraform-address="aws_lb.hidden" onclick="throw 1"><rect x="40" y="0"/></g><g data-architecture-id="b" data-terraform-address="aws_ecs_service.hidden"><rect x="500" y="0"/></g></svg>';
+   topology.load(shape);
+   check(!id('topology').hidden&&id('topoNode').options.length===2,'Planorama node count');
+   check(id('topoMap').querySelectorAll('line').length===1&&!id('topoMap').querySelector('[onclick]'),'Unsafe diagram markup or missing edge');
+   check(document.documentElement.scrollWidth<=innerWidth+1,'Diagram overflow');
+   let rejected=false;
+   try{topology.parse(shape.replace('data-architecture-id="b"','data-architecture-id="a"'))}catch{rejected=true}
+   check(rejected,'Ambiguous architecture IDs accepted');
+   const r=allTimed.find(e=>e.resources?.length)?.resources[0];
+   if(r){
+    const rows=allTimed.filter(e=>e.resources?.some(x=>x.key===r.key));
+    change('topoResource',r.key);
+    const exportData=topology.aggregate();
+    check(exportData.buckets[0].total===rows.length&&!JSON.stringify(exportData).includes('aws_lb.hidden'),'Overlay includes wrong counts or diagram label');
+    check(exportData.buckets[0].failed===rows.filter(e=>e.status>=400&&e.status<=599).length,'Overlay failures');
+    change('topoWindow','60000');
+    check(topology.aggregate().buckets[0].total===rows.filter(e=>e.ms>last-60000&&e.ms<=last).length,'Overlay minute boundary');
+    change('topoWindow','0');
+    change('topoTime','');
+    check(id('topoError').textContent&&topology.aggregate().buckets[0].total===rows.length,'Invalid time handling');
+    id('topoEvidence').querySelector('button').click();
+    check(id('detail').open,'No linked evidence');id('close').click();
+    if(first<last){
+     id('topoPlay').click();id('topoPlay').click();
+     check(topology.aggregate().buckets[0].total===rows.filter(e=>e.ms===first).length,'Playback restart');
+    }
+    id('topoRelated').querySelector('button').click();
+    check(id('topoNode').value==='1','Missing static relationship');
+    change('topoResource',r.key);
+    check(id('topoError').textContent&&topology.aggregate().resources.length===1,'Ambiguous binding');
+    change('topoNode','0');id('topoDrill').click();
+    check(!id('overview').hidden&&visible.length&&visible.every(e=>e.resources.some(x=>x.key===r.key)),'Resource drill-down');
+    id('reset').click();
+   }
+   id('topoClear').click();
+   check(id('topoBody').hidden&&!id('topoMap').children.length,'Diagram not cleared');
+   document.querySelector('[data-tab="overview"]').click();
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);

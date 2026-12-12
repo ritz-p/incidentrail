@@ -21,6 +21,13 @@ cargo build --release --locked
 
 Open `report.html` directly in a browser. Zoom in on the ALB lane with the mouse wheel, filter for errors and select a row to inspect the evidence. The language menu switches the UI to English. The sample includes 325 HTTP observations and 79 failures. The estimated incident interval comes from event markers. The budget estimate assumes 250,000 requests over the selected SLO period. `expected.json` is an answer key outside the input directory.
 
+## Investigate a specific resource
+
+In the sample, search for `env:production service:checkout version:v2`. Switch to resource lanes, open a task and compare it with the other task. All 79 failed requests were routed to one mapped task, while the other handled 246 successful requests. The sample includes a fictional [inventory with validity intervals](docs/resources.md). An association alone cannot establish the cause.
+
+Use the [dashboard](docs/dashboard.md) to inspect each event. Follow a [trace](docs/traces.md) across the ALB and application, compare [deployment windows](docs/versions.md) or open the local [planorama example](examples/planorama-sample.svg) in the topology tab. Imported diagram names are visible in that tab.
+
+
 ## Build from source
 
 Install rustup and a native linker. On Windows use Visual Studio Build Tools with Desktop development with C++ and a Windows SDK, or the [GNU alternative](docs/cli.md). Linux needs a C linker such as GCC, macOS needs the Xcode command line tools. The toolchain file pins Rust 1.98.1. The initial toolchain and dependency download requires network access. Once cached, add `--offline` to Cargo. Normal analysis and viewing do not need a network connection, credentials, hosted services, a database or a model.
@@ -39,6 +46,6 @@ cargo run --release --locked -- analyze example-data/logs --config example-data/
 - Write standalone HTML, Markdown in Japanese, JSON, CSV or SVG. Review inferred incident times, changes, correlation evidence, anomaly flags and SLO assumptions. Multiple simultaneous incidents can share one estimate.
 - Masking defaults on. Inspect each output before sharing. Text, identifiers, notes and uncommon secrets may remain. `--no-mask` is for private review only.
 - Default detail retention is the first 25,000 selected events in input order, subject to an additional size limit. The scan continues for overall counts. Time series, percentiles, correlations and SLOs describe retained records. Narrow the input or time window when the report is partial.
-- This 0.1.0 development build includes selected 0.2 features. Browser ingestion, planorama integration, full external sorting and complete multi-cloud coverage are future work. No public release has been made.
+- This 0.1.0 development build includes selected 0.2 features. Browser log ingestion, full external sorting and complete multi-cloud coverage are future work. No public release has been made.
 
-See [development](CONTRIBUTING.md), [design](docs/architecture.md), [benchmarks](docs/performance.md), [comparison](docs/comparison.md), [planorama proposal](docs/planorama.md) and [progress](PROGRESS.md). [MIT license](LICENSE).
+See [development](CONTRIBUTING.md), [design](docs/architecture.md), [benchmarks](docs/performance.md), [comparison](docs/comparison.md), [planorama integration](docs/planorama.md) and [progress](PROGRESS.md). [MIT license](LICENSE).
