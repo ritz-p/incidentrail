@@ -58,7 +58,9 @@ impl Select {
         (self.from.is_none_or(|f| e.utc.is_some_and(|t| t >= f)))
             && (self.to.is_none_or(|f| e.utc.is_some_and(|t| t <= f)))
             && (self.service.is_empty() || e.service.eq_ignore_ascii_case(&self.service))
-            && (self.resource.is_empty() || e.resource == self.resource)
+            && (self.resource.is_empty()
+                || e.resource == self.resource
+                || e.resources.iter().any(|r| r.id == self.resource))
             && (self.severity.is_empty() || e.severity.eq_ignore_ascii_case(&self.severity))
             && (self.kind.is_empty() || e.kind == self.kind)
             && (!self.errors || analysis::is_error(e))
@@ -104,6 +106,7 @@ pub struct Engine {
     mask: Option<Mask>,
     patterns: Vec<Regex>,
     remaining: usize,
+    catalog: crate::resource::Catalog,
 }
 impl Engine {
     pub fn new(
@@ -167,6 +170,7 @@ impl Engine {
             mask,
             report,
             remaining: 64 * 1024 * 1024,
+            catalog: Default::default(),
         })
     }
     pub fn ingest(&mut self, reader: impl Read, name: &str, forced: &str) -> Result<(), String> {
@@ -243,6 +247,7 @@ impl Engine {
                 }
             }
             analysis::classify(&mut e);
+            e.collect_refs();
             if !self.filter.keep(&e) {
                 return;
             }
@@ -257,6 +262,7 @@ impl Engine {
                 return;
             }
             self.remaining -= cost;
+            self.catalog.assign(&mut e);
             if let Some(m) = self.mask.as_mut() {
                 m.event(&mut e)
             }

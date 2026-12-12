@@ -1,5 +1,7 @@
 # 設計方針 v0.1
 
+複数のリソースを含む記録の扱いは [リソース調査](resources.md) を参照してください。
+
 ```mermaid
 flowchart LR
  CLI --> Config

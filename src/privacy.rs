@@ -205,5 +205,29 @@ impl Mask {
             let json = e.metadata.to_string().replace(&original, &e.resource);
             e.metadata = serde_json::from_str(&json).unwrap_or_default();
         }
+        for r in &mut e.resources {
+            let raw = std::mem::take(&mut r.id);
+            let prefix = match r.kind.as_str() {
+                "alb" => "ALB",
+                "nlb" => "NLB",
+                "target" => "TARGET",
+                "target_group" => "TG",
+                "ecs_task" => "TASK",
+                "ecs_service" => "ECS",
+                "container" => "CONTAINER",
+                _ => "RESOURCE",
+            };
+            r.kind = self.text(&r.kind);
+            r.id = self.alias(prefix, &raw);
+            for field in [&mut e.task_id, &mut e.container_id] {
+                if *field == raw {
+                    *field = r.id.clone()
+                }
+            }
+            if raw.len() >= 3 && raw != original {
+                e.message = e.message.replace(&raw, &r.id);
+                e.raw = e.raw.replace(&raw, &r.id);
+            }
+        }
     }
 }

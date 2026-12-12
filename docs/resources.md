@@ -1,0 +1,3 @@
+# Resource investigation
+
+One observation contributes once to the timeline and request totals. In JSON, `resource` is still the primary identifier. `resources` adds the observed and associated identifiers, with a type (`kind`), role, source of the match (`evidence`), display identifier (`id`) and report-local grouping key (`key`). The same key can appear in several roles. Keys cannot be compared between separately generated reports. Use `--resource` with an original identifier to match any role before redaction. The default export replaces identifiers with aliases. Review free text before sharing.
