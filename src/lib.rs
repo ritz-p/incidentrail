@@ -25,6 +25,7 @@ pub struct Event {
     pub format: String,
     pub service: String,
     pub resource: String,
+    pub resources: Vec<ResourceRef>,
     pub resource_type: String,
     pub region: String,
     pub account: String,
@@ -67,6 +68,8 @@ pub mod engine;
 pub mod export;
 pub mod input;
 pub mod privacy;
+mod resource;
+pub use resource::ResourceRef;
 
 /// Analyze an in-memory file without filesystem access. Masking is enabled.
 /// For large native inputs prefer streaming via [engine::Engine::ingest].
