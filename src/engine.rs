@@ -49,6 +49,9 @@ pub struct Rule {
 }
 #[derive(Default)]
 pub struct Select {
+    pub account: String,
+    pub region: String,
+    pub env: String,
     pub from: Option<DateTime<Utc>>,
     pub to: Option<DateTime<Utc>>,
     pub search: String,
@@ -65,6 +68,9 @@ impl Select {
         (self.from.is_none_or(|f| e.utc.is_some_and(|t| t >= f)))
             && (self.to.is_none_or(|f| e.utc.is_some_and(|t| t <= f)))
             && (self.service.is_empty() || e.service.eq_ignore_ascii_case(&self.service))
+            && (self.account.is_empty() || self.account == e.account)
+            && (self.region.is_empty() || self.region == e.region)
+            && (self.env.is_empty() || e.tags.get("env") == Some(&self.env))
             && (self.resource.is_empty()
                 || e.resource == self.resource
                 || e.resources.iter().any(|r| r.id == self.resource))

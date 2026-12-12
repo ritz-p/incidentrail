@@ -4,6 +4,7 @@ mod context;
 mod investigation;
 mod metrics;
 mod resources;
+mod scopes;
 mod traces;
 mod versions;
 pub use classify::{classify, is_change, is_error};
@@ -186,6 +187,7 @@ pub fn analyze(events: &[Event], cfg: &AnalysisConfig) -> Value {
     let mut report = json!({
         "resource_stats":resources::summarize(events,cfg),
         "traces":traces::traces(events),
+        "scopes":scopes::summarize(events),
         "versions":versions::versions(events,cfg),
         "investigation":investigation::investigate(events,cfg),
         "resource_thresholds":{"min_requests":cfg.min_requests,"error_threshold_pct":cfg.error_threshold_pct,"latency_limit_ms":cfg.latency_limit_ms},

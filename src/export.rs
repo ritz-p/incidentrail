@@ -19,6 +19,7 @@ pub fn render(r: &Report, format: &str) -> Result<String, String> {
                 .replace("/*__TELEMETRY__*/", include_str!("telemetry.js"))
                 .replace("/*__INVESTIGATION__*/", include_str!("investigation.js"))
                 .replace("/*__CHANGES__*/", include_str!("changes.js"))
+                .replace("/*__SCOPES__*/", include_str!("scopes.js"))
                 .replace("/*__TOPOLOGY__*/", include_str!("topology.js"))
                 .replace("/*__WORKSPACE__*/", include_str!("workspace.js"))
                 .replacen("__REPORT_JSON__", &data, 1)
