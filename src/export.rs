@@ -2,6 +2,7 @@ use crate::{Event, engine::Report};
 use chrono_tz::Tz;
 use serde_json::Value;
 use std::fmt::Write;
+mod postmortem;
 
 pub fn render(r: &Report, format: &str) -> Result<String, String> {
     Ok(match format {
@@ -16,12 +17,14 @@ pub fn render(r: &Report, format: &str) -> Result<String, String> {
                 .replace("/*__TRACES__*/", include_str!("traces.js"))
                 .replace("/*__VERSIONS__*/", include_str!("versions.js"))
                 .replace("/*__TELEMETRY__*/", include_str!("telemetry.js"))
+                .replace("/*__INVESTIGATION__*/", include_str!("investigation.js"))
                 .replace("/*__TOPOLOGY__*/", include_str!("topology.js"))
                 .replacen("__REPORT_JSON__", &data, 1)
         }
         "csv" => csv_events(r).map_err(|_| "CSV encoding failed")?,
         "svg" => svg(r),
         "markdown" | "md" => markdown(r),
+        "postmortem" => postmortem::postmortem(r),
         "timeline" => timeline(r),
         _ => return Err("unknown format".into()),
     })

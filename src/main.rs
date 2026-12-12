@@ -64,7 +64,7 @@ struct Logs {
     /// New file, format prefix for multiple outputs, or - for stdout
     #[arg(short, long)]
     output: Option<PathBuf>,
-    /// Comma-separated html,markdown,json,csv,svg
+    /// Comma-separated html,markdown,postmortem,json,csv,svg
     #[arg(long, value_delimiter = ',')]
     format: Vec<String>,
     #[arg(long)]
@@ -202,11 +202,11 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
         && formats.iter().any(|f| {
             !matches!(
                 f.as_str(),
-                "html" | "markdown" | "md" | "json" | "csv" | "svg"
+                "html" | "markdown" | "md" | "postmortem" | "json" | "csv" | "svg"
             )
         })
     {
-        return Err("expected html,markdown,json,csv,svg".into());
+        return Err("expected html,markdown,postmortem,json,csv,svg".into());
     }
     let limit = if matches!(mode, "inspect" | "validate") {
         0
@@ -242,7 +242,11 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
     let destinations = formats
         .iter()
         .map(|f| {
-            let ext = if f == "markdown" { "md" } else { f.as_str() };
+            let ext = match f.as_str() {
+                "markdown" => "md",
+                "postmortem" => "postmortem.md",
+                s => s,
+            };
             let mut p = a.output.clone().unwrap_or_else(|| {
                 if mode == "analyze" {
                     PathBuf::from("report").with_extension(ext)

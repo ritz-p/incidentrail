@@ -202,6 +202,30 @@ $probe = @'
    }
    document.querySelector('[data-tab="overview"]').click();
   }
+  document.querySelector('[data-tab="investigation"]').click();
+  check(!id('investigation').hidden,'Missing investigation tab');
+  for(const section of ['dependencies','episodes','comparisons','patterns','ranking']){
+   document.querySelector('[data-investigation="'+section+'"]').click();
+   const selected=document.querySelector('#investigation [aria-pressed="true"]');
+   check(selected.dataset.investigation===section,'Investigation selection mismatch');
+   const data=stats.investigation[section];
+   const first=document.querySelector('#investigation article');
+   check(Boolean(first)===Boolean(data.length),'Investigation result mismatch for '+section);
+   if(first){
+    const link=first.querySelector('.inv-evidence button');
+    if(link){
+     const eventId=Number(link.textContent.slice(1));
+     link.click();
+     check(id('detail').open && active.id===eventId,'Investigation evidence mismatch');
+     id('close').click();
+    }
+   }
+  }
+  if(stats.investigation.ranking.length){
+   const first=document.querySelector('#investigation article .inv-evidence button');
+   check(first.textContent==='#'+stats.investigation.ranking[0].first_error_id,'Wrong ranking evidence');
+  }
+  document.querySelector('[data-tab="overview"]').click();
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
