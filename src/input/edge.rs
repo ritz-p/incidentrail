@@ -110,7 +110,10 @@ impl CloudFront {
         } else {
             format!("Viewer disconnected before response · {method} {path}")
         };
-        let event = Event {
+        let detail = get("x-edge-detailed-result-type");
+        let response = get("x-edge-response-result-type");
+        let result = get("x-edge-result-type");
+        let mut event = Event {
             service: "CloudFront".into(),
             format: "cloudfront".into(),
             original: format!("{} {}", get("date"), get("time")),
@@ -135,11 +138,51 @@ impl CloudFront {
             metadata: json!({
                 "date":get("date"),"time":get("time"),"edge":get("x-edge-location"),
                 "method":method,"path":path,"status":status,"time_taken":time_taken,
-                "result":get("x-edge-result-type"),"request_id":request_id
+                "result":result,"detail":detail,"response_result":response,"request_id":request_id
             }),
             endpoint: path,
             ..Default::default()
         };
+        // A generic HTTP 403 or Error is insufficient evidence of a policy
+        // block, and a 5xx alone cannot distinguish edge and origin failures.
+        let classified = [detail, response, result].into_iter().find_map(|reason| {
+            let (kind, severity) = match reason {
+                "ClientGeoBlocked" | "InvalidRequestBlocked" => ("edge_block", "warn"),
+                "LambdaExecutionError"
+                | "LambdaValidationError"
+                | "LambdaLimitExceeded"
+                | "FunctionExecutionError"
+                | "FunctionValidationError"
+                | "CapacityExceeded"
+                | "LimitExceeded"
+                | "InternalError" => ("edge_error", "error"),
+                "AbortedOrigin"
+                | "OriginCommError"
+                | "OriginConnectError"
+                | "OriginDnsError"
+                | "OriginError"
+                | "OriginHeaderTooBigError"
+                | "OriginInvalidResponseError"
+                | "OriginReadError"
+                | "OriginWriteError"
+                | "OriginZeroSizeObjectError"
+                | "OriginContentRangeLengthError" => ("origin_error", "error"),
+                _ => return None,
+            };
+            Some((kind, severity, reason))
+        });
+        if let Some((kind, severity, reason)) = classified {
+            event.kind = kind.into();
+            event.severity = severity.into();
+            event.error_code = reason.into();
+            event.message.push_str(&format!(" · {reason}"));
+        }
+        event.reference(
+            "cloudfront_edge",
+            get("x-edge-location"),
+            "edge",
+            "observed",
+        );
         Ok(Some(event))
     }
 }

@@ -388,6 +388,7 @@ impl Engine {
             r.duplicates = count - r.events.len();
         }
         let mid = clock();
+        crate::input::correlate_health(&mut r.events);
         r.stats = analysis::analyze(&r.events, &self.cfg.analysis);
         if let (Some(start), Some(mid)) = (start, mid) {
             eprintln!(

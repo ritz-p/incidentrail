@@ -1,0 +1,23 @@
+{
+  "source": "aws.health",
+  "account": "111111111111",
+  "region": "us-east-1",
+  "time": "2026-01-01T00:01:10Z",
+  "detail": {
+    "eventArn": "arn:aws:health:us-west-2::event/RDS/demo",
+    "service": "RDS",
+    "eventTypeCategory": "issue",
+    "eventTypeCode": "AWS_RDS_OPERATIONAL_ISSUE",
+    "eventScopeCode": "ACCOUNT_SPECIFIC",
+    "eventRegion": "us-west-2",
+    "affectedAccount": "123456789012",
+    "startTime": "Thu, 1 Jan 2026 00:00:00 GMT",
+    "endTime": "Thu, 1 Jan 2026 00:01:00 GMT",
+    "statusCode": "closed",
+    "affectedEntities": [
+      {
+        "entityValue": "db-demo"
+      }
+    ]
+  }
+}

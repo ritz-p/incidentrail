@@ -1,0 +1,1 @@
+{"time":"2026-01-01T00:00:35Z","service":"cart","kubernetes":{"cluster_name":"demo","namespace_name":"team-a","pod_name":"shop-api","pod_id":"pod-123","container_name":"server","host":"node-demo","deployment_name":"shop"},"log":"worker started"}

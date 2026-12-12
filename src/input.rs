@@ -1,5 +1,7 @@
 //! Bounded local input, format detection, and conversion to a common event.
 mod changes;
+mod platform;
+pub(crate) use platform::correlate_health;
 mod edge;
 mod object;
 mod plain;
@@ -14,6 +16,11 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader, Read};
 
 pub const FORMATS: &[&str] = &[
+    "vpc_flow",
+    "waf",
+    "performance_insights",
+    "kubernetes",
+    "aws_health",
     "terraform",
     "github_actions",
     "otlp",
@@ -87,6 +94,15 @@ fn detect(sample: &str, name: &str, setting: &str) -> (Detection, Encoding) {
         .lines()
         .take(8)
         .any(|s| edge::is_cloudfront(s.trim_start()));
+    if !forced && platform::is_flow(first) {
+        return (
+            Detection {
+                format: "vpc_flow".into(),
+                confidence: 99,
+            },
+            Encoding::Plain,
+        );
+    }
     if !forced && cloudfront {
         return (
             Detection {
@@ -112,7 +128,10 @@ fn detect(sample: &str, name: &str, setting: &str) -> (Detection, Encoding) {
         );
     let delimited =
         Encoding::Delimited(del.unwrap_or(if base.ends_with(".tsv") { b'\t' } else { b',' }));
-    let encoding = if matches!(setting, "alb" | "text" | "access" | "nlb" | "cloudfront") {
+    let encoding = if matches!(
+        setting,
+        "alb" | "text" | "access" | "nlb" | "cloudfront" | "vpc_flow"
+    ) {
         Encoding::Plain
     } else if setting == "csv" {
         delimited
@@ -147,6 +166,7 @@ fn detect(sample: &str, name: &str, setting: &str) -> (Detection, Encoding) {
             .and_then(telemetry::signature)
             .or_else(|| telemetry::probe(sample))
             .or_else(|| changes::probe(sample))
+            .or_else(|| platform::probe(sample))
             .or(signature)
         {
             (fmt, 99)
@@ -246,6 +266,9 @@ impl Import<'_> {
                 return;
             }
         };
+        if platform::import(self, &root, line, format) {
+            return;
+        }
         if changes::import(self, &root, line, format) {
             return;
         }
@@ -319,6 +342,7 @@ impl Import<'_> {
         let mut pending: Option<(Event, u64, String)> = None;
         let mut headers = None;
         let mut cloudfront = edge::CloudFront::default();
+        let mut flow = platform::Flow::default();
         'records: loop {
             let start = line + 1;
             buf.clear();
@@ -396,6 +420,14 @@ impl Import<'_> {
                 Encoding::Delimited(delimiter) => {
                     self.csv(raw, start, format, delimiter, &mut headers)
                 }
+                Encoding::Plain if format == "vpc_flow" => match flow.parse(s) {
+                    Ok(Some(mut event)) => {
+                        let projection = std::mem::take(&mut event.raw);
+                        self.send(event, start, projection)
+                    }
+                    Ok(None) => (),
+                    Err(msg) => self.issue(start, msg, CHECK),
+                },
                 Encoding::Plain if format == "cloudfront" => match cloudfront.parse(raw) {
                     Ok(Some(event)) => self.send(event, start, raw.into()),
                     Ok(None) => (),

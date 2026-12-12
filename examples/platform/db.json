@@ -1,0 +1,37 @@
+{
+  "Identifier": "db-demo",
+  "account": "123456789012",
+  "region": "us-west-2",
+  "MetricList": [
+    {
+      "Key": {
+        "Metric": "db.load.avg"
+      },
+      "DataPoints": [
+        {
+          "Timestamp": 1767225600,
+          "Value": 4.1
+        },
+        {
+          "Timestamp": 1767225660,
+          "Value": 1.2
+        }
+      ]
+    },
+    {
+      "Key": {
+        "Metric": "db.load.avg",
+        "Dimensions": {
+          "db.wait_event.name": "IO:DataFileRead",
+          "db.wait_event.type": "IO"
+        }
+      },
+      "DataPoints": [
+        {
+          "Timestamp": 1767225600,
+          "Value": 3.5
+        }
+      ]
+    }
+  ]
+}
