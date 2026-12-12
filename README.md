@@ -28,6 +28,19 @@ In the sample, search for `env:production service:checkout version:v2`. Switch t
 Use the [dashboard](docs/dashboard.md) to inspect each event. Follow a [trace](docs/traces.md) across the ALB and application, compare [deployment windows](docs/versions.md) or open the local [planorama example](examples/planorama-sample.svg) in the topology tab. Imported diagram names are visible in that tab.
 
 
+## Follow an order across two services
+
+```sh
+incidentrail inventory examples/multiservice/inventory.toml -o private.toml
+incidentrail analyze examples/multiservice/events --config private.toml --format html,postmortem -o orders
+incidentrail analyze examples/telemetry -o signals.html
+```
+
+Open `orders.html` and use Investigation to compare failure windows, error templates and service dependencies. Follow references in `orders.postmortem.md` back to individual observations. The [exercise](examples/multiservice/README.md) includes six requests observed at four locations. Keep [inventory](docs/inventory.md) output private.
+
+- [Metrics and OpenTelemetry](docs/telemetry.md) · [Cause investigation](docs/investigation.md) · [Postmortem](docs/postmortem.md)
+- [Saved searches, log context, config diffs and sessions](docs/workspace.md)
+- [Live tail and external sorting](docs/streaming.md) · [Custom parsers and redaction](docs/controls.md) · [Docker and native packages](docs/distribution.md)
 ## Build from source
 
 Install rustup and a native linker. On Windows use Visual Studio Build Tools with Desktop development with C++ and a Windows SDK, or the [GNU alternative](docs/cli.md). Linux needs a C linker such as GCC, macOS needs the Xcode command line tools. The toolchain file pins Rust 1.98.1. The initial toolchain and dependency download requires network access. Once cached, add `--offline` to Cargo. Normal analysis and viewing do not need a network connection, credentials, hosted services, a database or a model.
@@ -46,6 +59,6 @@ cargo run --release --locked -- analyze example-data/logs --config example-data/
 - Write standalone HTML, Markdown in Japanese, JSON, CSV or SVG. Review inferred incident times, changes, correlation evidence, anomaly flags and SLO assumptions. Multiple simultaneous incidents can share one estimate.
 - Masking defaults on. Inspect each output before sharing. Text, identifiers, notes and uncommon secrets may remain. `--no-mask` is for private review only.
 - Default detail retention is the first 25,000 selected events in input order, subject to an additional size limit. The scan continues for overall counts. Time series, percentiles, correlations and SLOs describe retained records. Narrow the input or time window when the report is partial.
-- This 0.1.0 development build includes selected 0.2 features. Browser log ingestion, full external sorting and complete multi-cloud coverage are future work. No public release has been made.
+- This 0.1.0 development build includes selected 0.2 features. Browser log ingestion and complete multi-cloud coverage are future work. No public release has been made.
 
 See [development](CONTRIBUTING.md), [design](docs/architecture.md), [benchmarks](docs/performance.md), [comparison](docs/comparison.md), [planorama integration](docs/planorama.md) and [progress](PROGRESS.md). [MIT license](LICENSE).
