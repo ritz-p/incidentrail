@@ -13,6 +13,7 @@ use std::{
 };
 
 mod sample;
+mod streaming;
 #[derive(Parser)]
 #[command(version, about)]
 struct Cli {
@@ -21,6 +22,10 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Follow a local line-oriented log, printing masked JSON Lines
+    Tail(streaming::Tail),
+    /// Merge all selected events to a new UTC-sorted JSON Lines file using disk runs
+    Sort(streaming::Sort),
     /// Merge logs into an offline report
     Analyze(Logs),
     /// Show formats, confidence and record counts
@@ -330,6 +335,8 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
 }
 fn execute() -> Result<u8, String> {
     match Cli::parse().command{
+ Command::Sort(a)=>streaming::sort(a),
+ Command::Tail(a)=>streaming::tail(a),
  Command::Analyze(a)=>run(a,"analyze"),
  Command::Inspect(a)=>run(a,"inspect"),
  Command::Validate(a)=>run(a,"validate"),
