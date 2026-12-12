@@ -51,6 +51,9 @@ incidentrail はローカルで保存済みのファイルを読みます。以�
 
 複数の HTTP 観測点を同時に解析すると、同じ通信が CloudFront、ALB などで複数回記録されます。利用者リクエストの母数を求めるときは、集計対象を単一の観測点に絞ってください。
 
+## 基盤と変更履歴
+
+[AWS と Kubernetes の対応形式](platform.md)と [Terraform と GitHub Actions の変更履歴](changes.md) を参照してください。サンプルは `examples/platform` と `examples/changes` にあります。[AWS の収集コマンド](collect.md)は CloudWatch Logs と CloudTrail が対象です。
 ## データ例
 
 ```json

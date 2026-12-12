@@ -18,7 +18,7 @@ Copy-Item -LiteralPath $binary, 'LICENSE','README.md','README.ja.md','incidentra
 Copy-Item -LiteralPath docs -Destination $stage -Recurse
 $examples=Join-Path $stage 'examples'
 $null=New-Item -ItemType Directory -Path $examples
-Copy-Item -LiteralPath 'examples/planorama-sample.svg','examples/multiservice','examples/telemetry' -Destination $examples -Recurse
+Copy-Item -LiteralPath 'examples/planorama-sample.svg','examples/multiservice','examples/telemetry','examples/platform','examples/changes','examples/scopes' -Destination $examples -Recurse
 $artifact=Join-Path $Output $name
 if($windowsHost){
  $artifact+='.zip'

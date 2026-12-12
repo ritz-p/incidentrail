@@ -403,6 +403,12 @@ $probe = @'
    }
    boards.restore(initial);tab("overview");
   }
+  for(const [locale,caption] of [['ja','\u969c\u5bb3\u8abf\u67fb'],['en','INCIDENT REVIEW']]){
+   change('language',locale);window.dispatchEvent(new Event('beforeprint'));
+   check(id('paper').textContent.includes(caption)&&id('paper').querySelector('.obs td'),'Missing print summary');
+   window.dispatchEvent(new Event('afterprint'));
+   check(!id('paper').children.length,'Print view not cleared');
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);

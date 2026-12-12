@@ -43,6 +43,15 @@ incidentrail analyze examples/telemetry -o signals.html
 - [時系列指標と OpenTelemetry](docs/telemetry.md) · [原因調査](docs/investigation.md) · [障害振り返り](docs/postmortem.md)
 - [保存した検索、周辺ログ、設定差分、調査セッション](docs/workspace.md)
 - [ログ追尾と外部ソート](docs/streaming.md) · [独自形式と匿名化](docs/controls.md) · [Docker と各 OS の配布物](docs/distribution.md)
+
+## 失敗が集中したタスクを探す
+
+注文の演習で「障害診断」を開き、決済サービスのカナリア版（2 件中 2 件失敗）と安定版（4 件中 0 件失敗）を比較します。件数が少ないので信頼度は限定的です。「フロー」で各リクエストの経路をたどり、ダッシュボードで平常時と応答時間の分布を比較できます。
+
+- [発生源候補と根拠の確認](docs/diagnosis.md)・[アカウントとリージョンの境界](docs/scopes.md)
+- [サービスマップ・ウォーターフォール・リプレイ](docs/flows.md)・[ダッシュボードの編集と保存](docs/boards.md)
+- [AWS・Kubernetes の入力](docs/platform.md)・[Terraform と GitHub Actions の変更履歴](docs/changes.md)・[任意の AWS 収集](docs/collect.md)
+- [日英の切り替えと PDF 出力](docs/reports.md)　HTML は閲覧中にも言語を切り替えられます。CLI の PDF 出力には Chrome、Chromium または Edge を使います。
 ## ソースからビルド
 
 rustup とリンカーを用意します。Windows の MSVC は Visual Studio Build Tools の C++ デスクトップ開発と Windows SDK が必要です。[GNU 版の手順](docs/cli.md)も用意しています。Linux は GCC 等、macOS は Xcode Command Line Tools が必要です。Rust 1.98.1 を指定しています。依存の初回取得時は通信が必要です。取得済みなら Cargo に `--offline` を追加できます。

@@ -1,0 +1,33 @@
+/* Keep all investigation tools accessible on wide displays. */
+@media screen and (min-width:900px){
+ .tabs{gap:0 20px;flex-wrap:wrap;overflow:visible}
+ .tabs button{padding-block:9px}
+ .tabs #parseInfo{margin-left:auto}
+}
+@media screen and (max-width:520px){
+ .tools #savePdf{padding:5px;font-size:11px}
+ #savePdf svg{display:none}
+}
+#paper{display:none}
+@page{size:A4;margin:15mm 15mm 17mm;@bottom-right{content:"incidentrail     " counter(page) " / " counter(pages);font:8pt "Segoe UI",sans-serif;color:#476277}}
+@media print{
+ html,body{background:white!important;color:#132333!important;min-width:0!important;overflow:visible!important;color-scheme:light}
+ body>*:not(#paper){display:none!important}
+ #paper{display:block;font:10pt/1.5 "Segoe UI","Yu Gothic",sans-serif;overflow-wrap:anywhere;print-color-adjust:exact}
+ #paper h1{font-size:21pt;line-height:1.25;letter-spacing:-.5pt;margin:12pt 0 7pt;color:#10243c}
+ #paper h2{font-size:12pt;border-top:1pt solid #aabaca;padding-top:8pt;margin:17pt 0 6pt;break-after:avoid}
+ #paper h2,#paper h1{display:block}
+ #paper .folio{border-bottom:2pt solid #087c73;color:#087c73;padding-bottom:7pt;font-weight:bold;letter-spacing:.6pt}
+ #paper p{margin:4pt 0}
+ #paper .caution{font-weight:bold;color:#a63621}
+ #paper .figures{display:grid;grid-template-columns:repeat(3,1fr);gap:12pt;margin:13pt 0;break-inside:avoid}
+ #paper .figure{background:#edf5f5;padding:9pt;border-radius:5pt;font-size:9pt}
+ #paper .figure strong{display:block;font-size:15pt;color:#065f5c}
+ #paper table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:9pt}
+ #paper th,#paper td{position:static;text-align:left;white-space:normal;overflow:visible;word-break:normal;overflow-wrap:anywhere;vertical-align:top;border-bottom:.5pt solid #c6d3df;padding:5pt 3pt;background:white;color:#172f47}
+ #paper th{color:#006459;background:#edf5f5}
+ #paper tr{break-inside:avoid}
+ #paper td:last-child{font-variant-numeric:tabular-nums}
+ #paper small{font-size:8pt;color:#476277}
+ #paper .obs td:nth-child(3),#paper .obs th:nth-child(3){width:38%}
+}

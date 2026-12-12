@@ -2,9 +2,16 @@ use crate::{Event, engine::Report};
 use chrono_tz::Tz;
 use serde_json::Value;
 use std::fmt::Write;
+mod english;
 mod postmortem;
 
 pub fn render(r: &Report, format: &str) -> Result<String, String> {
+    localized(r, format, "ja")
+}
+pub fn localized(r: &Report, format: &str, language: &str) -> Result<String, String> {
+    if !matches!(language, "ja" | "en") {
+        return Err("expected ja or en".into());
+    }
     Ok(match format {
         "json" => serde_json::to_string(r).map_err(|_| "JSON encoding failed")?,
         "html" => {
@@ -14,6 +21,9 @@ pub fn render(r: &Report, format: &str) -> Result<String, String> {
                 .replace('<', "\\u003c")
                 .replace('>', "\\u003e");
             include_str!("dashboard.html")
+                .replace("/*__PAPER__*/", include_str!("paper.js"))
+                .replace("/*__PRINT_STYLE__*/", include_str!("paper.css"))
+                .replace("__INITIAL_LANGUAGE__", language)
                 .replace("/*__TRACES__*/", include_str!("traces.js"))
                 .replace("/*__VERSIONS__*/", include_str!("versions.js"))
                 .replace("/*__TELEMETRY__*/", include_str!("telemetry.js"))
@@ -29,6 +39,9 @@ pub fn render(r: &Report, format: &str) -> Result<String, String> {
         }
         "csv" => csv_events(r).map_err(|_| "CSV encoding failed")?,
         "svg" => svg(r),
+        "markdown" | "md" | "postmortem" if language == "en" => {
+            english::render(r, format == "postmortem")
+        }
         "markdown" | "md" => markdown(r),
         "postmortem" => postmortem::postmortem(r),
         "timeline" => timeline(r),

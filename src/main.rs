@@ -14,6 +14,7 @@ use std::{
 
 mod collect_aws;
 mod inventory;
+mod pdf;
 mod sample;
 mod streaming;
 #[derive(Parser)]
@@ -67,7 +68,10 @@ struct Logs {
     /// New file, format prefix for multiple outputs, or - for stdout
     #[arg(short, long)]
     output: Option<PathBuf>,
-    /// Comma-separated html,markdown,postmortem,json,csv,svg
+    /// Initial HTML and PDF language, and Markdown/postmortem language
+    #[arg(long, default_value="ja", value_parser=["ja","en"])]
+    language: String,
+    /// Comma-separated html,pdf,markdown,postmortem,json,csv,svg
     #[arg(long, value_delimiter = ',')]
     format: Vec<String>,
     #[arg(long)]
@@ -212,11 +216,11 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
         && formats.iter().any(|f| {
             !matches!(
                 f.as_str(),
-                "html" | "markdown" | "md" | "postmortem" | "json" | "csv" | "svg"
+                "html" | "pdf" | "markdown" | "md" | "postmortem" | "json" | "csv" | "svg"
             )
         })
     {
-        return Err("expected html,markdown,postmortem,json,csv,svg".into());
+        return Err("expected html,pdf,markdown,postmortem,json,csv,svg".into());
     }
     let limit = if matches!(mode, "inspect" | "validate") {
         0
@@ -274,6 +278,9 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
         })
         .collect::<Vec<_>>();
     for (i, p) in destinations.iter().enumerate() {
+        if formats[i] == "pdf" && p == Path::new("-") {
+            return Err("choose a new file for PDF output".into());
+        }
         if (p != Path::new("-") && p.exists()) || destinations[..i].contains(p) {
             return Err(
                 "output already exists or duplicates another output; choose a new path".into(),
@@ -318,10 +325,18 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
     }
     for (fmt, path) in formats.iter().zip(destinations) {
         let render_start = Instant::now();
+        if fmt == "pdf" {
+            let page = export::localized(&r, "html", &a.language)?;
+            pdf::write(&page, &path)?;
+            if !a.quiet {
+                eprintln!("PDF report written")
+            }
+            continue;
+        }
         let content=match fmt.as_str(){
      "inspect"|"validate"=>json!({"files":r.files,"total":r.total,"failed":r.failed,"unknown":r.unknown,"issues":r.issues}).to_string(),
      "summary"=>json!({"total":r.total,"failed":r.failed,"unknown":r.unknown,"selected":r.selected,"truncated":r.truncated,"retained":r.events.len(),"observed_requests":r.observed_requests,"observed_failures":r.observed_failures,"stats":r.stats}).to_string(),
-     _=> export::render(&r,fmt)?
+     _=> export::localized(&r,fmt,&a.language)?
    };
         if a.review && !a.quiet {
             static REVIEW: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
