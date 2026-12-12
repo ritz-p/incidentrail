@@ -54,6 +54,24 @@ fn alb(id: u64, key: &str, failed: bool) -> Event {
 }
 
 #[test]
+fn sparse_canary_is_reviewed_without_claiming_localization() {
+    let mut rows = vec![alb(1, "canary", true), alb(2, "canary", true)];
+    for i in 3..=6 {
+        rows.push(alb(i, "stable", false))
+    }
+    let s = analyze(&rows, &AnalysisConfig::default());
+    let c = &s["investigation"]["ranking"][0];
+    assert_eq!(c["resource_key"], "canary");
+    assert_eq!(c["attribution"]["role"], "small_sample");
+    assert_eq!(c["attribution"]["confidence"], "limited");
+    rows[0].metadata["target_status"] = json!("-");
+    let s = analyze(&rows, &AnalysisConfig::default());
+    assert_ne!(
+        s["investigation"]["ranking"][0]["attribution"]["role"],
+        "small_sample"
+    );
+}
+#[test]
 fn localizes_task_against_peers_and_preserves_blast_radius() {
     let rows = vec![
         alb(1, "t1", true),

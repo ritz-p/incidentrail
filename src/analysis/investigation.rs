@@ -538,7 +538,7 @@ fn rank<'a>(events: &'a [Event], edges: &[Edge<'a>], cfg: &AnalysisConfig) -> Ve
             evidence.push(*id);
         }
         let attribution = peers.assess(&rows, resource_key, errors, cfg);
-        if attribution.role == "localized" {
+        if matches!(attribution.role, "localized" | "small_sample") {
             evidence.extend(&attribution.support);
         }
         let mut seen = Set::new();
@@ -563,9 +563,11 @@ fn rank<'a>(events: &'a [Event], edges: &[Edge<'a>], cfg: &AnalysisConfig) -> Ve
     ranking.sort_by_key(|c| {
         let a = &c.attribution;
         let localized = a.role == "localized";
+        let preliminary = a.role == "small_sample";
         Reverse((
             localized,
-            localized && a.kind == "ecs_task",
+            preliminary,
+            (localized || preliminary) && a.kind == "ecs_task",
             c.score,
             a.role != "impact",
             c.errors,

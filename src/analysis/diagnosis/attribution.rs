@@ -130,6 +130,19 @@ impl<'a> Peers<'a> {
                 .is_some_and(|p| own_pct >= 2. * p && own_pct - p >= cfg.error_threshold_pct);
         let role = if concentrated {
             "localized"
+        } else if backend(kind)
+            && !enough
+            && direct >= 2
+            && direct == rows.len()
+            && other >= 2
+            && other_errors == 0
+            && !support.is_empty()
+            && counterexamples.is_empty()
+            && rows.iter().all(|e| e.utc.is_some())
+        {
+            // A small, completely separated canary is worth inspecting even
+            // when it is below the threshold for a localized finding.
+            "small_sample"
         } else if matches!(
             kind,
             "alb" | "nlb" | "target_group" | "api_gateway" | "cloudfront"

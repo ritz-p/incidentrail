@@ -63,6 +63,7 @@
  }
  function origins(box,s){
   const role={localized:t("異常が集中・発生源候補","Localized · possible origin"),
+    small_sample:t("全件失敗・少数標本","All failed · small sample"),
     impact:t("影響を観測した経路","Affected route"),unresolved:t("発生源未特定","Unresolved")};
   const confidence={strong:t("強い","Strong"),moderate:t("中程度","Moderate"),limited:t("限定的","Limited")};
   const missing={resource:t("リソース","Resource"),peers:t("比較対象","Peers"),samples:t("標本数","Samples"),server_error:t("サーバー側エラー","Server errors"),time:t("時刻","Time")};

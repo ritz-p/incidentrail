@@ -266,6 +266,10 @@ fn one(path: &Path, i: usize) -> io::Result<()> {
         let msg = if bad { error } else { "probe OK" };
         let stream = if i == 1 { "Checkout" } else { svc };
         let mut app = json!({"service":stream,"message":msg,"severity":if bad{"error"}else{"info"},"request_id":format!("req-{k}"),"resource":"checkout-v2"});
+        // Keep the displayed stream name, but match the application tag used by the ALB bindings.
+        if i == 1 {
+            app["application_service"] = json!("checkout");
+        }
         if i == 1 && k == 299 {
             app["trace_id"] = json!(sample_trace);
         }
