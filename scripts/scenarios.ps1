@@ -24,5 +24,15 @@ foreach($case in Get-ChildItem -LiteralPath $Output -Directory | Sort-Object Nam
     $reasons=$report.stats.anomalies.reason
     if(!($reasons -contains 'high HTTP error rate (%)') -or !($reasons -contains 'high mean latency (ms)')){throw "Missing expected anomaly in $folder"}
     if($page.Contains($key.cause)){throw 'Answer key present in report'}
+    if($key.scenario -eq 1){
+        $tasks=@($report.stats.resource_stats | Where-Object kind -eq 'ecs_task' | Sort-Object requests)
+        if($tasks.Count -ne 2 -or $tasks[0].requests -ne 79 -or $tasks[0].failed -ne 79 -or $tasks[1].requests -ne 246 -or $tasks[1].failed -ne 0){throw 'Unexpected ECS task split'}
+        $trace=$report.stats.traces[0]
+        $services=@($report.events | Where-Object { $trace.ids -contains $_.id } | ForEach-Object service)
+        if($trace.field -ne 'trace_id' -or $services.Count -ne 2 -or $services -notcontains 'ALB' -or $services -notcontains 'Checkout'){throw 'Missing cross-service trace'}
+        $versions=$report.stats.versions
+        $rollout=@($versions.deployments | Where-Object { $_.scope.service -eq 'checkout' -and $_.scope.format -eq 'alb' })
+        if($versions.groups.Count -ne 2 -or $rollout.Count -ne 3 -or $rollout[1].before.failed -ne 0 -or $rollout[1].after.failed -ne 66){throw 'Unexpected version comparison'}
+    }
     Write-Output ("PASS {0}  events={1}  HTTP failures={2}/{3}" -f $case.Name,$report.total,$report.stats.failed,$report.stats.requests)
 }

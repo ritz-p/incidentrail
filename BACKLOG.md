@@ -16,7 +16,7 @@
 
 ## 0.3 · browser and topology
 
-- Follow the [planorama proposal](docs/planorama.md) with versioned fixtures and two independent consumers. Keep static references distinct from runtime evidence. Playback and graphical overlays are pending.
+- Extend the [local planorama overlay](docs/planorama.md) with versioned exchange fixtures, time-bounded node bindings and a second aggregate consumer. Keep static references distinct from runtime evidence.
 - Exercise the in-memory core in a browser Web Worker, with JS bindings, bounded chunk ingestion and an explicit runtime memory budget. No file-in-browser analysis UI is shipped.
 
 ## 0.4 and later
