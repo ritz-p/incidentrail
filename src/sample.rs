@@ -275,10 +275,13 @@ fn one(path: &Path, i: usize) -> io::Result<()> {
     save("cloudwatch.json", json!({"events":cw}))?;
     let mut events = vec![];
     let mut marker = |k: i64, service: &str, kind: &str, message: &str| {
-        events.push(
-            json!({"timestamp":time(k),"service":service,"kind":kind,"message":message})
-                .to_string(),
-        );
+        let mut event =
+            json!({"timestamp":time(k),"service":service,"kind":kind,"message":message});
+        if i == 1 && matches!(kind, "deploy_start" | "deploy_end" | "rollback") {
+            event["application_service"] = json!("checkout");
+            event["version"] = json!(if kind == "rollback" { "v1" } else { "v2" });
+        }
+        events.push(event.to_string());
         expected.push(json!([time(k), service, message]))
     };
     if matches!(i, 1 | 13 | 17 | 20) {

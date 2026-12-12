@@ -59,6 +59,9 @@ pub fn extract(e: &mut Event, v: &Value) {
             insert(&mut e.tags, key, value)
         }
     }
+    if let Some(value) = v["application_service"].as_str() {
+        insert(&mut e.tags, "service", value)
+    }
 }
 
 pub fn normalize(e: &mut Event) {
