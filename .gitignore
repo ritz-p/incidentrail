@@ -1,0 +1,17 @@
+/target/
+/.local/
+/bin/
+/work/
+/sample/
+/gallery/
+/bench-results/
+/logs/
+/incidentrail.toml
+/report.*
+*.log
+*.gz
+*.proptest-regressions
+.DS_Store
+
+/example-data/
+/example.html

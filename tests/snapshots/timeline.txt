@@ -1,0 +1,2 @@
+2026-12-12T23:59:59+09:00	Application	info	other	ok	F002:1
+2026-12-13T00:00:00.150+09:00	checkout	error	timeout	service=checkout backend deadline CUSTOM_001	F001:1

@@ -1,0 +1,26 @@
+title = "Incident review"
+summary = ""
+timezone = "Asia/Tokyo"
+# input_timezone = "Asia/Tokyo"
+mask = ["example-sensitive-string"]
+
+[analysis]
+target_pct = 99.9
+slo_type = "requests"
+# period_requests = 1000000
+latency_limit_ms = 500
+error_threshold_pct = 5
+min_requests = 5
+
+[[files]]
+suffix = "legacy.log"
+timezone = "Asia/Tokyo"
+offset_seconds = -2
+offset_ms = 150
+
+[[rules]]
+service = "checkout"
+pattern = "(?i)backend deadline"
+kind = "timeout"
+severity = "error"
+# status = 504

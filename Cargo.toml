@@ -1,0 +1,23 @@
+[package]
+name = "incidentrail"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/ritz-p/incidentrail"
+description = "Build offline, evidence-linked incident timelines from local logs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std","serde"] }
+chrono-tz = "0.10"
+clap = { version = "4", features = ["derive"] }
+csv = "1"
+flate2 = "1"
+regex = "1"
+serde = {version="1", features=["derive"]}
+serde_json = "1"
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3"
+proptest = {version="1", default-features=false, features=["std"]}

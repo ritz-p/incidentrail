@@ -1,0 +1,44 @@
+# incidentrail
+
+Reconstruct an incident from local files and open the evidence in one HTML file. incidentrail merges AWS exports, application logs and operator notes in UTC. It keeps unresolved timestamps visible, links estimates to events and leaves root cause open for review.
+
+[日本語](README.ja.md) · [Formats and collection](docs/formats.md) · [Analysis rules](docs/analysis.md) · [CLI](docs/cli.md) · [Limits](BACKLOG.md)
+
+![A locally generated report with service lanes and HTTP counts](docs/dashboard.png)
+
+## Quick start on Windows
+
+Install Rust and a linker as described [below](#build-from-source). In PowerShell, run these commands from the repository root. The sample is fictional. Choose new output names when rerunning the commands.
+
+```powershell
+cargo build --release --locked
+.\target\release\incidentrail.exe sample
+.\target\release\incidentrail.exe inspect sample/logs
+.\target\release\incidentrail.exe validate sample/logs
+.\target\release\incidentrail.exe analyze sample/logs --config sample/report.toml --format html,markdown,json,csv,svg --output report --review
+.\target\release\incidentrail.exe timeline sample/logs --timezone Asia/Tokyo --errors --service ALB
+```
+
+Open `report.html` directly in a browser. Zoom in on the ALB lane with the mouse wheel, filter for errors and select a row to inspect the evidence. The language menu switches the UI to English. The sample includes 325 HTTP observations and 79 failures. The estimated incident interval comes from event markers. The budget estimate assumes 250,000 requests over the selected SLO period. `expected.json` is an answer key outside the input directory.
+
+## Build from source
+
+Install rustup and a native linker. On Windows use Visual Studio Build Tools with Desktop development with C++ and a Windows SDK, or the [GNU alternative](docs/cli.md). Linux needs a C linker such as GCC, macOS needs the Xcode command line tools. The toolchain file pins Rust 1.98.1. The initial toolchain and dependency download requires network access. Once cached, add `--offline` to Cargo. Normal analysis and viewing do not need a network connection, credentials, hosted services, a database or a model.
+
+```sh
+git clone https://github.com/ritz-p/incidentrail.git
+cd incidentrail
+cargo build --release --locked
+cargo run --release --locked -- sample example-data
+cargo run --release --locked -- analyze example-data/logs --config example-data/report.toml --output example.html
+```
+
+## Scope
+
+- Read ALB, CloudTrail, CloudWatch Logs, ECS, CSV, JSON/JSONL, timestamped text and manual events, including gzip. See [formats](docs/formats.md) for additional subsets. No automatic cloud collection.
+- Write standalone HTML, Markdown in Japanese, JSON, CSV or SVG. Review inferred incident times, changes, correlation evidence, anomaly flags and SLO assumptions. Multiple simultaneous incidents can share one estimate.
+- Masking defaults on. Inspect each output before sharing. Text, identifiers, notes and uncommon secrets may remain. `--no-mask` is for private review only.
+- Default detail retention is the first 25,000 selected events in input order, subject to an additional size limit. The scan continues for overall counts. Time series, percentiles, correlations and SLOs describe retained records. Narrow the input or time window when the report is partial.
+- This 0.1.0 development build includes selected 0.2 features. Browser ingestion, planorama integration, full external sorting and complete multi-cloud coverage are future work. No public release has been made.
+
+See [development](CONTRIBUTING.md), [design](docs/architecture.md), [benchmarks](docs/performance.md), [comparison](docs/comparison.md), [planorama proposal](docs/planorama.md) and [progress](PROGRESS.md). [MIT license](LICENSE).

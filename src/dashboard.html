@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>incidentrail</title>
+<style>
+:root{
+ color-scheme:dark;--bg:#0c1018;--surface:#131a26;--card:#192232;--hover:#212d41;--stroke:#293448;
+ --fg:#edf3fe;--dim:#9cabc3;--light:#c7d4e9;--grid:#263147;--accent:#5de4c4;
+ --error:#ff7987;--warn:#f5be62;--change:#ae96ff;--note:#64b6ff;--shade:#101621
+}
+:root.day{
+ color-scheme:light;--bg:#f1f4f8;--surface:#fff;--card:#f7f9fd;--hover:#eaf0f9;--stroke:#dbe2ed;
+ --fg:#132035;--dim:#52657e;--light:#34455c;--grid:#e1e8f2;--accent:#00866d;
+ --error:#d82e4b;--warn:#ac6400;--change:#7247d8;--note:#126dc7;--shade:#f7fafe
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.55 "Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+svg{flex:none;width:16px;height:16px;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+main,.mast{max-width:1680px;margin:auto;padding-inline:clamp(12px,3vw,52px)}
+header{background:var(--surface);border-bottom:1px solid var(--stroke)}
+.flex,.mast,.tools,.controls,.bar,.tabs,.legend,.pills{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grow{flex:1}
+.mast{min-height:58px;padding-block:9px}
+.brand{display:flex;align-items:center;color:var(--fg);font:700 21px/1.2 "Segoe UI",sans-serif;letter-spacing:-.9px;gap:9px}
+.brand svg{color:var(--accent);width:28px;height:28px;stroke-width:2.1}
+.separator{height:18px;width:1px;background:var(--stroke);margin-inline:8px}
+.muted,.hint,footer,.legend,.foot{color:var(--dim)}
+.mono,code,pre{font:12px/1.55 Consolas,"Liberation Mono",monospace}
+button,select,input,textarea,.control{font:inherit;color:var(--light);background:var(--card);border:1px solid var(--stroke);border-radius:7px;min-height:32px;padding:5px 10px;max-width:100%}
+button,.control{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap}
+select{cursor:pointer;padding-right:3px;max-width:15em}
+button:hover,.control:hover,select:hover{background:var(--hover);color:var(--fg)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+button.icon{width:32px;padding:0}
+button.on,button[aria-pressed=true],.pill,.tag{color:var(--accent);background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 32%,transparent)}
+.pill,.tag,.chip{font-size:12px;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;white-space:nowrap;font-weight:600}
+.pill svg{height:14px;width:14px}
+.red{color:var(--error)}.purple{color:var(--change)}.blue{color:var(--note)}.yellow{color:var(--warn)}.green{color:var(--accent)}
+.chip{background:var(--card);color:var(--dim)}
+.tools{gap:7px}
+.tools select,.tools button{background:transparent}
+.hero{padding:22px 0 18px;gap:6px 16px;justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(21px,2vw,29px);font-weight:680;line-height:1.35;letter-spacing:-.5px}
+h2{font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+h2 svg{color:var(--accent);height:18px;width:18px}
+h3{font-size:14px;margin:16px 0 9px}
+#summary{color:var(--dim);margin-top:5px;max-width:85ch;white-space:pre-wrap}
+#summary:empty{display:none}
+.alert{border:1px solid var(--warn);color:var(--warn);padding:10px 14px;border-radius:9px;margin-bottom:16px}
+.panel,.kpis{background:var(--surface);border:1px solid var(--stroke);border-radius:12px;overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:15px 0}
+.kpi{display:grid;align-content:center;gap:5px;padding:0 clamp(12px,1.45vw,28px);border-right:1px solid var(--stroke)}
+.kpi:last-child{border-right:0}
+.kpi .flex{font-size:12px;color:var(--dim);gap:7px}
+.kpi strong{font-size:clamp(20px,1.9vw,30px);letter-spacing:-.6px;line-height:1.25;font-weight:620}
+.kpi small{font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0}
+.tabs{border-bottom:1px solid var(--stroke);gap:24px;margin:11px 0 16px}
+.tabs button{background:none;border-radius:0;border:0;border-bottom:2px solid transparent;position:relative;top:1px;padding:12px 1px;color:var(--dim);font-weight:600;gap:8px}
+.tabs button.on{color:var(--accent);border-bottom-color:currentColor}
+.controls{gap:8px;margin-bottom:12px}
+.search{position:relative;flex:1;min-width:190px}
+.search svg{position:absolute;top:9px;left:11px;color:var(--dim)}
+.search input{width:100%;padding-left:35px;background:var(--surface)}
+.controls select{max-width:12em;background:var(--surface)}
+input::placeholder{color:var(--dim)}
+.bar{padding:11px 16px;border-bottom:1px solid var(--stroke);gap:9px 16px;min-height:49px}
+.legend{font-size:12px;gap:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{width:8px;height:8px;background:currentColor;border-radius:50%}
+.legend .purple{border-radius:1px;transform:rotate(45deg)}
+.legend .blue{border-radius:1px}
+.group{display:flex;align-items:center}
+.group button{border-radius:0;margin-left:-1px}
+.group button:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.group button:last-child{border-radius:0 7px 7px 0}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+#lanes{max-height:370px;overflow:auto;position:relative}
+#axis{cursor:default}
+#timeline{position:sticky;top:0}
+#metric{height:116px}
+#metricbar{border-top:1px solid var(--stroke);border-bottom:none;padding-block:8px 2px}
+#metricbar select{padding-block:3px;min-height:28px}
+.foot{font-size:12px;padding:8px 16px;background:var(--shade);border-top:1px solid var(--stroke)}
+.hint{font-size:12px}
+#tooltip{position:fixed;pointer-events:none;background:var(--card);color:var(--fg);border:1px solid var(--stroke);border-radius:7px;padding:8px 12px;z-index:5;box-shadow:0 4px 18px #0004;max-width:min(370px,90vw);white-space:pre-wrap;font-size:12px}
+#listing{margin-top:16px}
+.event{display:grid;grid-template-columns:128px minmax(90px,1fr) minmax(95px,1fr) minmax(180px,4fr) 52px 20px;gap:12px;align-items:center;width:100%;background:none;text-align:left;border:none;border-radius:0;padding:9px 16px;color:var(--light);border-bottom:1px solid var(--stroke);white-space:normal}
+.event>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.event .tag{justify-self:start;max-width:100%;display:block}
+.head{color:var(--dim);background:var(--shade);font-size:12px;font-weight:600;padding-block:7px}
+.time{display:flex;gap:10px;align-items:center}
+.event .time{font-size:11px}
+@media(min-width:1051px){.event{grid-template-columns:145px minmax(90px,1fr) minmax(95px,1fr) minmax(180px,4fr) 52px 20px}}
+.time b{flex:none;background:currentColor;width:7px;height:7px;border-radius:50%}
+.empty{padding:24px;text-align:center;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr));gap:16px;margin-bottom:16px}
+.pad{padding:16px 20px}
+.line{display:flex;align-items:start;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--stroke)}
+.line:last-child{border:0}
+.line>span:first-child{color:var(--dim)}
+.line>span:last-child{text-align:right}
+#diagnostics .panel{margin-bottom:16px}
+#analysis article{padding:14px 0;border-bottom:1px solid var(--stroke)}
+#analysis article button{margin:5px 4px 0 0}
+footer{font-size:12px;padding:19px 0 32px}
+dialog{margin:0 0 0 auto;max-width:100%;max-height:100%;height:100%;background:var(--surface);color:var(--fg);width:min(540px,100vw);border:0;border-left:1px solid var(--stroke);padding:0;box-shadow:-12px 0 48px #0003}
+dialog::backdrop{background:#03071280}
+dialog .bar{position:sticky;top:0;background:var(--surface)}
+pre{background:var(--shade);padding:12px;border-radius:8px;border:1px solid var(--stroke);white-space:pre-wrap;word-break:break-word;max-height:270px;overflow:auto}
+textarea{resize:vertical;display:block;width:100%;margin:8px 0}
+#related button{text-align:left;white-space:normal;width:100%;margin-bottom:6px;justify-content:start}
+#jumpBox{background:var(--shade);padding:10px 16px;border-bottom:1px solid var(--stroke)}
+[hidden]{display:none!important}
+@media(max-width:1050px){
+ .kpis{grid-template-columns:repeat(3,1fr);gap:16px 0}.kpi:nth-child(3){border:0}
+ .wide{display:none}.event{grid-template-columns:115px 1fr 1fr 3fr 36px}
+ .event svg{display:none}.controls{gap:5px}
+}
+@media(max-width:690px){
+ .kpis{grid-template-columns:repeat(2,1fr)}.kpi:nth-child(3){border-right:1px solid var(--stroke)}.kpi:nth-child(even){border:0}
+ .mast{gap:8px}.tools{gap:4px;width:100%}.tools select{flex:1;min-width:0}
+ .tabs{gap:14px}.tabs button{font-size:12px;gap:5px}
+ .hero{padding-block:16px}.search{flex-basis:100%}.controls select{max-width:48%;flex:1}
+ .legend{order:5;width:100%;gap:9px}.bar{gap:8px;padding:9px}
+ .event{grid-template-columns:auto 1fr auto;gap:6px 9px;padding:9px;font-size:12px}
+ .event>span:nth-child(4){grid-column:1/3;grid-row:2}.event>span:nth-child(5){text-align:right}
+ .event .tag{font-size:11px;max-width:110px}.head,.hint{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="mast">
+<div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 6h8m6 0h8M3 14h4m6 0h12M3 22h13m6 0h3"/><circle cx="14" cy="6" r="3"/><circle cx="10" cy="14" r="3"/><circle cx="19" cy="22" r="3"/></svg>incidentrail</div>
+<span class="separator wide"></span><span class="muted wide" data-t="障害調査レポート|Incident report"></span>
+<div class="grow"></div><span id="mask" class="pill"><i data-icon="shield"></i><span></span></span>
+<div class="tools">
+<select id="zone" data-label="タイムゾーン|Time zone"></select>
+<select id="precision" data-label="時刻精度|Time precision"><option value="0" data-t="秒|Sec"></option><option value="3">ms</option><option value="6">μs</option><option value="9">ns</option></select>
+<select id="language" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
+<button class="icon" id="theme" data-label="テーマ切替|Toggle theme"><i data-icon="sun"></i></button>
+</div></div></header>
+<main>
+<section class="hero flex">
+<div><h1 id="title"></h1><p id="summary"></p></div>
+<div class="muted flex"><i data-icon="calendar"></i><span class="mono" id="dates"></span></div>
+</section>
+<div id="warning" class="alert" hidden></div>
+<section class="kpis" id="kpis"></section>
+<nav class="tabs">
+<button class="on" data-tab="overview"><i data-icon="trail"></i><span data-t="タイムライン|Timeline"></span></button>
+<button data-tab="analysis"><i data-icon="trend"></i><span data-t="分析|Analysis"></span></button>
+<button data-tab="diagnostics"><i data-icon="file"></i><span data-t="入力ファイル|Sources"></span><span class="chip" id="fileCount"></span></button>
+<div class="grow wide"></div><span id="parseInfo" class="muted wide"></span>
+</nav>
+<section id="overview">
+<div class="controls">
+<label class="search"><i data-icon="search"></i><input type="search" id="search" data-label="イベント、ID、ログを検索|Search events, IDs and logs"></label>
+<select id="service"></select><select id="resource"></select><select id="severity"></select><select id="kind"></select>
+<button id="errors" aria-pressed="false"><i data-icon="alert"></i><span data-t="エラーのみ|Errors"></span></button>
+<button id="reset" data-label="フィルター解除|Clear filters" class="icon"><i data-icon="reset"></i></button>
+</div>
+<section class="panel">
+<div class="bar">
+<h2><i data-icon="lanes"></i><span data-t="サービス別イベント|Service lanes"></span></h2>
+<div class="legend">
+<span><b class="green"></b><span data-t="通常|Normal"></span></span><span><b class="red"></b><span data-t="エラー|Error"></span></span>
+<span><b class="yellow"></b><span data-t="警告|Warning"></span></span><span><b class="purple"></b><span data-t="変更|Change"></span></span>
+<span><b class="blue"></b><span data-t="手動|Manual"></span></span></div>
+<div class="grow"></div>
+<button id="jump" data-label="時刻と範囲を指定|Go to time or range"><i data-icon="clock"></i><span class="mono" id="range"></span></button>
+<div class="group"><button class="icon" id="zoomOut" data-label="縮小|Zoom out"><i data-icon="minus"></i></button><button id="fit" data-t="全期間|Fit"></button><button class="icon" id="zoomIn" data-label="拡大|Zoom in"><i data-icon="plus"></i></button></div>
+</div>
+<form id="jumpBox" class="flex" hidden><span id="jumpZone" class="muted"></span>
+<input type="datetime-local" id="from" step="any" required data-label="開始|From"><span>–</span><input type="datetime-local" id="to" step="any" data-label="終了（任意）|To (optional)">
+<button class="on" data-t="移動|Go"></button><span id="jumpError" class="red"></span></form>
+<canvas id="axis"></canvas><div id="lanes"><canvas id="timeline" data-label="イベント時系列。詳細は下のイベント一覧を参照|Timeline. See event list for details"></canvas><div id="spacer"></div></div>
+<div class="bar" id="metricbar">
+<h2><i data-icon="trend"></i><span data-t="メトリクス|Metrics"></span></h2>
+<select id="metricType" data-label="指標|Metric">
+<option value="requests" data-t="リクエスト数|Requests"></option><option value="failed" data-t="エラー数|Errors"></option>
+<option value="rate" data-t="HTTP エラー率|HTTP error rate"></option><option value="latency" data-t="平均応答時間|Mean latency"></option>
+<option value="status" data-t="HTTP ステータス|HTTP status"></option></select>
+<div id="metricKey" class="legend"></div>
+</div>
+<canvas id="metric" data-label="範囲内の推移|Metric trend"></canvas>
+<div class="foot flex"><span id="scope"></span><span data-t="赤い帯は推定障害期間|Red band marks estimated incident"></span><div class="grow"></div><span class="hint" data-t="ホイールで拡大縮小 · ドラッグで移動 · Shift + ドラッグで範囲指定|Wheel to zoom · Drag to pan · Shift + drag to select"></span></div>
+</section>
+<section id="listing" class="panel">
+<div class="bar"><h2><i data-icon="list"></i><span data-t="イベント|Events"></span><span id="count" class="chip"></span></h2>
+<button id="group" aria-pressed="false" data-t="連続イベントを集約|Group repeats"></button>
+<div class="grow"></div>
+<button id="import"><i data-icon="upload"></i><span data-t="注釈を読込|Load notes"></span></button><input type="file" accept=".json" id="noteFile" hidden>
+<button id="export"><i data-icon="download"></i><span data-t="注釈を保存|Save notes"></span></button>
+</div>
+<div class="event head"><span data-t="時刻|Time"></span><span data-t="サービス|Service"></span><span data-t="種別|Kind"></span><span data-t="メッセージ|Message"></span><span>HTTP</span></div>
+<div id="rows"></div>
+<div class="foot flex"><span id="page"></span><div class="grow"></div><button id="prevPage" class="icon" data-label="前のページ|Previous page"><i data-icon="left"></i></button><button class="icon" id="nextPage" data-label="次のページ|Next page"><i data-icon="right"></i></button></div>
+</section>
+</section>
+<section id="analysis" hidden></section>
+<section id="diagnostics" hidden></section>
+<footer class="flex"><i data-icon="shield"></i><span data-t="ローカルレポート · 共有前に機密情報と注釈を確認してください。|Local report · Review sensitive data and notes before sharing."></span></footer>
+</main>
+<div id="tooltip" hidden></div>
+<dialog id="detail">
+<div class="bar"><h2 data-t="イベント詳細|Event details"></h2><span id="eventId" class="chip"></span><div class="grow"></div>
+<div class="group"><button class="icon" id="prevEvent" data-label="前のイベント|Previous event"><i data-icon="left"></i></button><button class="icon" id="nextEvent" data-label="次のイベント|Next event"><i data-icon="right"></i></button></div>
+<button class="icon" id="close" data-label="閉じる|Close"><i data-icon="x"></i></button></div>
+<div class="pad">
+<div class="flex" id="eventTags"></div><h3 id="eventMessage"></h3>
+<div id="eventFields"></div><h3 data-t="関連イベント|Related events"></h3><div id="related"></div>
+<h3 class="flex"><span data-t="元レコード|Source record"></span><div class="grow"></div><button id="copy"><i data-icon="copy"></i><span data-t="コピー|Copy"></span></button></h3><pre id="raw"></pre>
+<details><summary data-t="正規化データ|Normalized event"></summary><pre id="normalized"></pre></details>
+<h3 data-t="注釈|Annotation"></h3><textarea id="annotation" rows="3" maxlength="4000" data-label="調査メモ|Investigation notes"></textarea>
+<p class="muted" data-t="注釈はこのタブ内のみ有効です。残すには「注釈を保存」で JSON を書き出してください。|Notes are temporary. Use Save notes to keep a local JSON file."></p>
+</div></dialog>
+<script type="application/json" id="data">__REPORT_JSON__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function el(tag,cls="",text="") {
+  const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;
+}
+const paths={
+ search:"M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6",
+ file:"M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h6",
+ lanes:"M3 6h8m4 0h6M3 12h4m4 0h10M3 18h11m4 0h3",
+ trail:"M2 12h5l3-8 4 16 3-8h5",
+ trend:"M3 4v16h18M6 15l4-6 4 3 6-8",
+ list:"M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
+ shield:"M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8 12l3 3 5-6",
+ sun:"M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+ moon:"M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z",
+ calendar:"M3 5h18v16H3zM7 3v5m10-5v5M3 10h18",
+ clock:"M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 7v5l3 2",
+ alert:"M12 3l10 17H2zM12 9v4m0 3v.3",
+ reset:"M3 4v6h6m-6 0a9 9 0 1 1 1 7",
+ plus:"M5 12h14M12 5v14",minus:"M5 12h14",left:"M15 5l-7 7 7 7",right:"M9 5l7 7-7 7",
+ x:"M5 5l14 14M5 19 19 5",copy:"M8 8h12v13H8zM4 16V3h11",
+ upload:"M3 15v5h18v-5M12 16V3m-5 5 5-5 5 5",
+ download:"M3 15v5h18v-5M12 3v13m-5-5 5 5 5-5",
+ server:"M3 3h18v7H3zM3 14h18v7H3zM7 6v1m0 10v1",
+ budget:"M12 3a9 9 0 1 0 9 9h-9zM16 3v5h5q-1-4-5-5z"
+};
+function icon(name){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+ const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",paths[name]);svg.append(path);return svg;
+}
+document.querySelectorAll("[data-icon]").forEach(n=>n.replaceWith(icon(n.dataset.icon)));
+const report=JSON.parse($("data").textContent),events=report.events,stats=report.stats,slo=stats.slo||{};
+const isError=e=>["critical","error"].includes(e.severity)||(e.status>=400&&e.status<=599)||["app_error","timeout","connection_error","deploy_failed","health_failed","http_error"].includes(e.kind);
+const isChange=e=>/^(deploy|rollback|config_change|resource_|scaling)/.test(e.kind);
+const category=e=>e.manual?"blue":isError(e)?"red":isChange(e)?"purple":e.severity==="warn"?"yellow":"green";
+const byId=new Map(),notes=new Map(),colors={},linked=new Map();
+for(const e of events){byId.set(e.id,e);Object.defineProperty(e,"ms",{value:Date.parse(e.utc)})}
+for(const link of stats.links||[]){
+ for(const id of [link.a,link.b]){if(!linked.has(id))linked.set(id,[]);linked.get(id).push(link)}
+}
+const allTimed=events.filter(e=>Number.isFinite(e.ms));
+const first=allTimed[0]?.ms??0,last=allTimed.at(-1)?.ms??first;
+const pad=Math.max(500,Math.ceil((last-first)*.027)),min=first-pad,max=last+pad;
+let start=min,end=max,lang="ja",tz="UTC",clock,matched=[],timed=[],visible=[],groups=[],page=0,active=null,filtered=false;
+const t=(ja,en)=>lang==="ja"?ja:en;
+const num=(n,places=2)=>n==null||!Number.isFinite(n)?"—":n.toLocaleString("en-US",{maximumFractionDigits:places});
+const pct=n=>n==null?"—":num(n,3)+"%";
+const value=n=>n==null||n===""?"—":String(n);
+const tr=s=>t(...s.split("|"));
+function duration(ms){
+ if(ms==null)return "—";
+ if(ms<1000)return num(ms)+" ms";
+ const h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;
+ return (h?h+"h ":"")+(m||h?m+"m ":"")+s+"s";
+}
+function makeClock(zone){return new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"})}
+for(const zone of new Set([report.timezone,"UTC","Asia/Tokyo",Intl.DateTimeFormat().resolvedOptions().timeZone,"America/New_York","Europe/London",...(Intl.supportedValuesOf?.("timeZone")||[])])){
+ if(!zone)continue;
+ try{makeClock(zone);$("zone").add(new Option(zone,zone))}catch{}
+}
+function date(ms){return Number.isFinite(ms)?clock.format(ms):"—"}
+function exact(e,full=false){
+ if(!Number.isFinite(e.ms))return t("時刻不明","Unknown");
+ const digits=+$("precision").value;
+ const fraction=(e.utc.match(/\.(\d+)/)?.[1]||"").padEnd(9,"0").slice(0,digits);
+ return date(e.ms).slice(full?0:11)+(digits?"."+fraction:"");
+}
+function local(ms){return date(ms).replace(" ","T")+"."+new Date(ms).toISOString().slice(20,23)}
+function parseLocal(s){
+ const target=Date.parse(s+"Z");let guess=target;
+ for(let i=0;i<4;i++){
+  const delta=target-Date.parse(local(guess)+"Z");if(!delta)return guess;guess+=delta;
+ }
+ return NaN;
+}
+function translate(){
+ lang=$("language").value;document.documentElement.lang=lang;
+ document.querySelectorAll("[data-t]").forEach(n=>n.textContent=tr(n.dataset.t));
+ document.querySelectorAll("[data-label]").forEach(n=>{n.title=tr(n.dataset.label);n.setAttribute("aria-label",n.title)});
+ $("search").placeholder=$("search").title;
+ $("mask").className="pill"+(report.masked?"":" red");
+ $("mask").querySelector("span").textContent=report.masked?t("匿名化済み","Masked"):t("匿名化なし","Unmasked");
+ $("title").textContent=report.title||t("障害調査レポート","Incident report");
+ document.title=$("title").textContent+" · incidentrail";
+ $("summary").textContent=report.summary||"";
+ $("fileCount").textContent=num(report.files.length);
+ const total=report.total+report.failed;
+ $("parseInfo").textContent=t("解析成功率 ","Parsed ")+(total?pct(100*report.total/total):"—")+"   ·   "+t("解析エラー ","Parse errors ")+num(report.failed)+"   ·   "+t("時刻不明 ","Untimed ")+num(report.unknown);
+ $("warning").hidden=!report.truncated;
+ $("warning").textContent=t("保持上限に達しました。以下の統計とタイムラインは保持されたイベントが対象です。","Retention limit reached. Statistics and timeline cover the retained events.")+" "+num(events.length)+" / "+num(report.selected)+" · "+t("全選択分の HTTP 失敗 / リクエスト ","All selected HTTP failures / requests ")+num(report.observed_failures)+" / "+num(report.observed_requests);
+ for(const [id,label] of Object.entries({service:"全サービス|All services",resource:"全リソース|All resources",kind:"全イベント種別|All kinds",severity:"全重要度|All severities"})){
+  const input=$(id),current=input.value;input.replaceChildren(new Option(tr(label),""));input.setAttribute("aria-label",tr(label));
+  if(id==="kind"){
+   input.add(new Option(t("変更操作","Changes"),":changes"));
+   input.add(new Option(t("デプロイ関連","Deployments"),":deploy"));
+   input.add(new Option(t("手動記録","Manual"),":manual"));
+   input.add(new Option(t("注釈あり","Annotated"),":notes"));
+  }
+  const distinct=new Set();
+  for(const e of events){if(e[id])distinct.add(e[id]);if(distinct.size>=1000)break}
+  for(const v of [...distinct].sort())input.add(new Option(v,v));
+  input.value=current;
+ }
+ const cards=[
+  ["clock",t("推定継続時間","Est. duration"),duration(stats.duration_ms),""],
+  ["trail",t("リクエスト数","Requests"),num(stats.requests),""],
+  ["alert",t("影響リクエスト","Failed requests"),num(stats.failed),"red"],
+  ["trend",t("HTTP エラー率","HTTP error rate"),pct(stats.error_rate),"red"],
+  ["server",t("エラー発生サービス","Services with errors"),num(Object.keys(stats.errors_by_service||{}).length),""],
+  ["budget",t("予算消費率","Budget consumed")+(slo.assumed?t("（試算）"," (est.)"):""),pct(slo.consumed_pct),slo.consumed_pct>100?"yellow":"green"]
+ ];
+ $("kpis").replaceChildren();
+ for(const [symbol,label,v,c] of cards){
+  const k=el("div","kpi"),caption=el("div","flex");caption.append(icon(symbol),label);k.append(caption,el("strong",c,v));$("kpis").append(k);
+ }
+ refreshClock();renderAnalysis();renderDiagnostics();
+}
+function refreshClock(){
+ tz=$("zone").value;clock=makeClock(tz);
+ $("dates").textContent=allTimed.length?date(first)+" – "+date(last).slice(date(first).slice(0,10)===date(last).slice(0,10)?11:0)+"  "+tz:t("時刻情報なし","No timed events");
+ $("jumpZone").textContent=tz;$("jumpBox").hidden=true;
+}
+function on(id){return $(id).getAttribute("aria-pressed")==="true"}
+function matchKind(e,k){
+ switch(k){
+ case ":changes":return isChange(e);
+ case ":deploy":return /^(deploy|rollback)/.test(e.kind);
+ case ":manual":return e.manual;
+ case ":notes":return notes.has(e.id);
+ default:return !k||e.kind===k;
+ }
+}
+function filter(){
+ const term=$("search").value.trim().toLowerCase(),err=on("errors"),k=$("kind").value;
+ const fields=["service","resource","severity"].map(key=>[key,$(key).value]).filter(([,v])=>v);
+ matched=events.filter(e=>(!err||isError(e))&&matchKind(e,k)&&fields.every(([key,v])=>e[key]===v)&&
+  (!term||[e.service,e.resource,e.kind,e.message,e.source,e.request_id,e.trace_id,e.raw,notes.get(e.id),"#"+e.id].some(v=>v?.toLowerCase().includes(term))));
+ timed=matched.filter(e=>Number.isFinite(e.ms));
+ services=[...new Set(timed.map(e=>e.service||e.format))].sort();
+ $("lanes").scrollTop=0;redraw();
+}
+function lowerBound(time){
+ let a=0,b=timed.length;
+ while(a<b){const m=(a+b)>>>1;if(timed[m].ms<time)a=m+1;else b=m}
+ return a;
+}
+function range(a,b){
+ const width=Math.min(max-min,Math.max(1,Math.round(b-a)));
+ start=Math.min(max-width,Math.max(min,Math.round(a)));end=start+width;redraw();
+}
+function zoom(f,ratio=.5){
+ const at=start+(end-start)*ratio,w=(end-start)*f;range(at-w*ratio,at+w*(1-ratio));
+}
+function redraw(){
+ filtered=start>min||end<max;
+ visible=filtered?timed.slice(lowerBound(start),lowerBound(end+1)):matched;
+ const brief=ms=>date(ms).slice(end-start>86400000?5:11)+(end-start<5000?"."+new Date(ms).toISOString().slice(20,23):"");
+ $("range").textContent=allTimed.length?brief(start)+" – "+brief(end):"—";
+ $("count").textContent=num(visible.length)+" / "+num(events.length);
+ const important=visible.reduce((n,e)=>n+Number(isError(e)||isChange(e)||e.manual||e.severity==="warn"),0);
+ $("scope").textContent=t("表示中 ","Showing ")+num(visible.length)+t(" 件 · 重要 "," events · Key ")+num(important)+(filtered?t(" · 時刻不明を除外"," · Excludes untimed"):"");
+ $("tooltip").hidden=true;page=0;groupRows();draw();
+}
+function groupRows(){
+ groups=[];
+ for(let i=0;i<visible.length;i++){
+  const e=visible[i],p=visible[i-1];
+  if(on("group")&&p&&p.message===e.message&&p.service===e.service&&p.kind===e.kind&&p.status===e.status&&p.resource===e.resource&&p.severity===e.severity&&p.manual===e.manual)groups.at(-1).count++;
+  else groups.push({e,count:1});
+ }
+ renderRows();
+}
+function renderRows(){
+ const rows=$("rows"),offset=page*60;rows.replaceChildren();
+ for(const {e,count} of groups.slice(offset,offset+60)){
+  const row=el("button","event"),stamp=el("span","time mono"),c=category(e);
+  stamp.append(el("b",c),exact(e));stamp.title=exact(e,true);
+  row.append(stamp,el("span","",e.service||e.format),el("span","tag "+c,e.kind||e.format),
+    el("span","",(count>1?"×"+num(count)+" · ":"")+(notes.has(e.id)?"✎ ":"")+(e.message||e.endpoint||e.raw).slice(0,350)),
+    el("span","mono "+(e.status>=400?"red":""),value(e.status)),icon("right"));
+  row.onclick=()=>details(e);rows.append(row);
+ }
+ if(!groups.length)rows.append(el("p","empty",t("該当イベントはありません","No matching events")));
+ $("page").textContent=(groups.length?num(offset+1)+" – "+num(Math.min(offset+60,groups.length)):"0")+" / "+num(groups.length);
+ $("prevPage").disabled=page===0;$("nextPage").disabled=offset+60>=groups.length;
+}
+let services=[],left=162,width=0,plot=0,ticks=[],markers=[],buckets=[],bucketWidth=1,drag=null,hover=null;
+const rowHeight=33;
+const x=ms=>left+plot*(ms-start)/(end-start);
+const timeAt=px=>start+(px-left)/plot*(end-start);
+const clamp=(v,low,high)=>Math.min(high,Math.max(low,v));
+const fill={green:"accent",red:"error",purple:"change",blue:"note",yellow:"warn"};
+function ctxFor(id,h){
+ const canvas=$(id),dpr=Math.min(3,window.devicePixelRatio||1);
+ canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(h*dpr);canvas.style.height=h+"px";
+ const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);ctx.textBaseline="middle";ctx.font="12px Segoe UI, sans-serif";return ctx;
+}
+function line(ctx,x1,y1,x2,y2,color=colors.grid){
+ ctx.beginPath();ctx.strokeStyle=color;ctx.moveTo(Math.floor(x1)+.5,Math.floor(y1)+.5);ctx.lineTo(Math.floor(x2)+.5,Math.floor(y2)+.5);ctx.stroke();
+}
+function print(ctx,text,px,y,color=colors.dim,align="left"){
+ ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(text,px,y);
+}
+function draw(){
+ if($("overview").hidden)return;
+ const css=getComputedStyle(document.documentElement);
+ for(const key of ["accent","error","change","warn","note","grid","surface","dim","fg","light","shade","stroke"])colors[key]=css.getPropertyValue("--"+key).trim();
+ const height=Math.max(rowHeight*services.length,66),view=Math.min(height,330);
+ $("spacer").style.height=height-view+"px";$("timeline").style.height=view+"px";
+ width=$("timeline").clientWidth;left=width<560?98:Math.min(196,Math.round(width*.16));plot=Math.max(1,width-left-20);
+ const count=Math.max(1,Math.floor(plot/(end-start<5000?112:92)));
+ const steps=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,900000,1800000,3600000,7200000,10800000,21600000,43200000,86400000,172800000,604800000,2592000000,7776000000,31536000000];
+ const delta=steps.find(n=>n>=(end-start)/count)||Math.ceil((end-start)/count);
+ ticks=[];for(let ms=Math.ceil(start/delta)*delta;ms<=end;ms+=delta)ticks.push(ms);
+ drawAxis(delta);drawLanes();drawMetrics();
+}
+function axisLabel(ms,delta){
+ const stamp=date(ms);
+ if(delta>=86400000)return stamp.slice(0,10);
+ if(delta>=3600000)return stamp.slice(5,16);
+ if(delta>=60000)return stamp.slice(11,16);
+ return stamp.slice(11)+(delta<1000?"."+new Date(ms).toISOString().slice(20,23):"");
+}
+function drawAxis(delta){
+ const c=ctxFor("axis",29);c.fillStyle=colors.shade;c.fillRect(0,0,c.canvas.clientWidth,29);
+ c.font="11px Consolas,monospace";
+ const incident=Date.parse(stats.start),recovery=Date.parse(stats.end);
+ if(Number.isFinite(incident)&&Number.isFinite(recovery)&&recovery>incident){
+  c.fillStyle=colors.error;c.globalAlpha=.24;
+  const a=clamp(x(incident),left,left+plot),b=clamp(x(recovery),left,left+plot);c.fillRect(a,26,b-a,3);c.globalAlpha=1;
+ }
+ print(c,t("サービス","SERVICE"),14,15);line(c,left,0,left,29);
+ for(const ms of ticks){const label=axisLabel(ms,delta),half=c.measureText(label).width/2;print(c,label,clamp(x(ms),left+half+2,width-half-5),15,colors.dim,"center")}
+}
+function overlay(c,h){
+ if(drag?.select){
+  c.fillStyle=colors.note;c.globalAlpha=.2;c.fillRect(drag.x,0,drag.now-drag.x,h);c.globalAlpha=1;
+ }
+ if(hover!=null&&hover>=left&&hover<=left+plot){c.setLineDash([4,3]);line(c,hover,0,hover,h,colors.light);c.setLineDash([])}
+}
+function drawLanes(){
+ if(!width||$("overview").hidden)return;
+ const h=$("timeline").clientHeight,scroll=$("lanes").scrollTop,c=ctxFor("timeline",h),groupsShown=new Map();
+ markers=[];
+ for(let i=Math.floor(scroll/rowHeight);i<services.length&&i*rowHeight<scroll+h;i++){
+  const y=i*rowHeight-scroll;
+  if(i%2){c.fillStyle=colors.shade;c.globalAlpha=.52;c.fillRect(0,y,width,rowHeight);c.globalAlpha=1}
+  line(c,0,y,width,y);
+  groupsShown.set(services[i],{y:y+rowHeight/2,dots:new Map(),total:0});
+ }
+ if(!services.length){print(c,t("時間軸に表示できるイベントがありません","No timed events"),width/2,h/2,colors.dim,"center");return}
+ line(c,left,0,left,h,colors.stroke);
+ for(const ms of ticks)line(c,x(ms),0,x(ms),h);
+ const a=clamp(x(Date.parse(stats.start)),left,left+plot),b=clamp(x(Date.parse(stats.end)),left,left+plot);
+ if(b>a){
+  c.fillStyle=colors.error;c.globalAlpha=.085;c.fillRect(a,0,b-a,h);
+  c.strokeStyle=colors.error;c.globalAlpha=.6;c.setLineDash([3,3]);line(c,a,0,a,h,colors.error);line(c,b,0,b,h,colors.error);c.setLineDash([]);c.globalAlpha=1;
+ }
+ const priority={red:5,blue:4,yellow:3,purple:2,green:1};
+ // Bucket dense runs on a fixed pixel grid. Keep isolated records at their exact time.
+ const cells=Math.max(1,Math.floor(plot/30)),cellWidth=plot/cells;
+ const deployments=new Map();
+ for(const e of timed){
+  if(e.ms>end)break;
+  const lane=groupsShown.get(e.service||e.format);if(!lane)continue;
+  const key=e.deployment_id||e.resource||e.service;
+  if(e.kind==="deploy_start")deployments.set(key,e.ms);
+  if((e.kind==="deploy_end"||e.kind==="deploy_failed"||e.kind==="rollback")&&deployments.has(key)){
+   const from=deployments.get(key);deployments.delete(key);
+   if(e.ms>=start){
+    c.globalAlpha=.24;c.fillStyle=colors.change;c.fillRect(Math.max(left,x(from)),lane.y-7,x(e.ms)-Math.max(left,x(from)),14);c.globalAlpha=1;
+   }
+  }
+  if(e.ms<start)continue;
+  const px=x(e.ms),col=clamp(Math.floor((px-left)/cellWidth),0,cells-1),mark=lane.dots.get(col),kind=category(e);
+  lane.total++;
+  if(mark){
+   mark.count++;mark.x=mark.center;
+   if(priority[kind]>priority[mark.kind]){mark.e=e;mark.kind=kind}
+  }else lane.dots.set(col,{e,x:px,center:left+(col+.5)*cellWidth,y:lane.y,count:1,kind});
+ }
+ for(const [name,lane] of groupsShown){
+  const y=lane.y;c.font="600 12px Segoe UI,sans-serif";
+  const countText=num(lane.total);
+  let label=String(name).slice(0,28)||"—";
+  const space=left-29-(left>130?c.measureText(countText).width:0);
+  while(label.length>1&&c.measureText(label).width>space)label=label.slice(0,-1);
+  if(name.length>label.length)label+="…";
+  print(c,label,14,y,colors.light);
+  if(left>130){c.font="11px Consolas,monospace";print(c,countText,left-13,y,colors.dim,"right")}
+  const dots=[...lane.dots.values()];
+  for(let i=1;i<dots.length;i++){
+   const a=dots[i-1],b=dots[i];
+   if(b.x-a.x<(a.count>1||b.count>1?23:16)){a.x=a.center;b.x=b.center}
+  }
+  for(const m of dots){
+   markers.push(m);const color=colors[fill[m.kind]];
+   c.save();c.translate(m.x,y);c.fillStyle=color;
+   if(m.count>1){
+    const text=m.count>=1000?Math.floor(m.count/1000)+"k":String(m.count),w=10+text.length*5.5;
+    c.beginPath();c.roundRect(-w/2,-8,w,16,8);c.fill();
+    c.font="bold 10px Segoe UI,sans-serif";print(c,text,0,.5,colors.surface,"center");
+   }else{
+    if(m.kind==="purple")c.rotate(Math.PI/4);
+    c.globalAlpha=.18;c.beginPath();c.arc(0,0,7.5,0,Math.PI*2);c.fill();c.globalAlpha=1;
+    c.beginPath();if(m.kind==="blue"||m.kind==="purple")c.rect(-4.5,-4.5,9,9);else c.arc(0,0,4.5,0,Math.PI*2);c.fill();
+   }
+   c.restore();
+   if(notes.has(m.e.id)){c.fillStyle=colors.note;c.fillRect(m.x-3,y-12,6,2)}
+  }
+ }
+ overlay(c,h);
+}
+function makeBuckets(){
+ const n=Math.max(1,Math.min(100,Math.ceil(plot/18),end-start));
+ bucketWidth=(end-start)/n;
+ buckets=Array.from({length:n},(_,i)=>({index:i,requests:0,failed:0,appErrors:0,latency:0,samples:0,status:new Map(),events:0}));
+ for(const e of visible){
+  if(!Number.isFinite(e.ms))continue;
+  const i=clamp(Math.floor((e.ms-start)/bucketWidth),0,n-1),b=buckets[i];b.events++;
+  if(isError(e))b.appErrors++;
+  if(e.status>=100&&e.status<=599){
+   b.requests++;if(e.status>=400)b.failed++;
+   b.status.set(e.status,(b.status.get(e.status)||0)+1);
+  }
+  if(Number.isFinite(e.latency_ms)&&e.latency_ms>=0){b.latency+=e.latency_ms;b.samples++}
+ }
+}
+const statusColor=s=>s>=500?colors.error:s>=400?colors.warn:s>=300?colors.note:s>=200?colors.accent:colors.change;
+function breakdown(b){
+ switch($("metricType").value){
+  case "failed":return [[b.appErrors,colors.error,t("エラー","Errors")]];
+  case "rate":return [[b.requests?100*b.failed/b.requests:null,colors.error,t("エラー率","Error rate"),"%"]];
+  case "latency":return [[b.samples?b.latency/b.samples:null,colors.note,t("平均応答","Mean latency")," ms"]];
+  case "status":return [...b.status].sort(([a],[b])=>a-b).map(([code,count])=>[count,statusColor(code),code]);
+  default:return [[b.requests-b.failed,colors.accent,t("成功","Success")],[b.failed,colors.error,t("失敗","Failed")]];
+ }
+}
+function drawMetrics(){
+ makeBuckets();
+ const c=ctxFor("metric",116),data=buckets.map(breakdown),mode=$("metricType").value;
+ const peak=Math.max(...data.map(parts=>parts.reduce((n,p)=>n+(p[0]??0),0)));
+ const maxY=mode==="rate"?100:Math.max(1,peak);
+ const key=$("metricKey");key.replaceChildren();
+ function legend(color,label){
+  const n=el("span"),dot=el("b");dot.style.color=color;n.append(dot,String(label));key.append(n);
+ }
+ if(mode==="status"){
+  for(const code of [200,300,400,500])legend(statusColor(code),String(code/100)+"xx");
+ }else for(const [,color,label] of data[0])legend(color,label);
+ key.append(el("span","mono",t("間隔 ","Bin ")+(bucketWidth>=1000?num(bucketWidth/1000)+" s":num(bucketWidth)+" ms")));
+ c.font="11px Consolas,monospace";
+ const dh=72,base=87,step=plot/buckets.length;
+ const suffix=mode==="latency"?" ms":mode==="rate"?"%":"";
+ for(const n of [0,.5,1]){
+  if(n===.5&&maxY===1)continue;
+  const y=base-dh*n;
+  print(c,num(maxY*n,1)+suffix,left-13,y,colors.dim,"right");line(c,left,y,left+plot,y);
+ }
+ for(const ms of ticks){
+  line(c,x(ms),12,x(ms),base);
+  const txt=axisLabel(ms,(end-start)/Math.max(1,ticks.length)),r=c.measureText(txt).width/2;
+  print(c,txt,clamp(x(ms),left+r+2,width-r-5),103,colors.dim,"center");
+ }
+ for(let i=0;i<data.length;i++){
+  let y=base;const px=left+i*step;
+  for(const [v,color] of data[i]){
+   if(v==null)continue;
+   const height=dh*v/maxY;y-=height;
+   c.fillStyle=color;c.globalAlpha=.83;
+   if(v>0||mode==="rate"||mode==="latency")c.fillRect(px+1,y,Math.max(1,step-3),Math.max(1,height));
+  }
+ }
+ c.globalAlpha=1;
+ if(!peak&&!data.some(row=>row.some(([v])=>v===0&&(mode==="rate"||mode==="latency")))){
+  print(c,t("該当データなし","No matching data"),left+plot/2,52,colors.dim,"center");
+ }
+ overlay(c,116);
+}
+function lineItem(parent,key,v){
+ const row=el("div","line");row.append(el("span","",key),el("span","",value(v)));parent.append(row);return row;
+}
+function ref(id){
+ const button=el("button","mono","#"+id);button.disabled=!byId.has(id);button.onclick=()=>details(byId.get(id));return button;
+}
+function details(e){
+ if(!e)return;active=e;
+ $("tooltip").hidden=true;
+ const pool=visible.includes(e)?visible:events,index=pool.indexOf(e);
+ $("prevEvent").disabled=index<=0;$("nextEvent").disabled=index===pool.length-1;
+ $("prevEvent").onclick=()=>details(pool[index-1]);$("nextEvent").onclick=()=>details(pool[index+1]);
+ $("eventId").textContent="#"+e.id;
+ $("eventTags").replaceChildren(el("span","tag "+category(e),e.manual?t("手動","Manual"):e.severity),el("span","chip",e.kind),el("span","chip",e.service||e.format));
+ $("eventMessage").textContent=e.message||e.endpoint||"—";
+ const fields=$("eventFields");fields.replaceChildren();
+ lineItem(fields,t("時刻","Time"),exact(e,true)+" "+tz);
+ lineItem(fields,t("ファイル / 位置","Source / position"),e.source+" · "+e.line);
+ for(const [label,v] of [["記録時刻|Original",e.original],["補正|Offset",e.offset_ms?e.offset_ms+" ms":""],["リソース|Resource",e.resource],
+  ["HTTP|HTTP",e.status],["応答時間|Latency",e.latency_ms!=null?num(e.latency_ms,3)+" ms":""],["Request ID|Request ID",e.request_id],["Trace ID|Trace ID",e.trace_id]]){
+  if(v)lineItem(fields,tr(label),v);
+ }
+ const related=$("related"),links=linked.get(e.id)||[];related.replaceChildren();
+ const types={confirmed:t("識別子一致","Matching ID"),inferred:t("推定","Inferred"),temporal:t("時刻の近接のみ","Time only")};
+ for(const link of links.slice(0,50)){
+  const id=link.a===e.id?link.b:link.a,b=ref(id),other=byId.get(id);
+  b.append(" · "+(types[link.kind]||link.kind)+" · "+link.reason+" · "+(other?.service||""));related.append(b);
+ }
+ if(!links.length)related.append(el("p","muted",t("関連不明","No established link")));
+ if(links.length>50||stats.links_truncated)related.append(el("p","muted",t("関連情報は一部のみ表示しています。","Only a subset of links is shown.")));
+ $("raw").textContent=e.raw;
+ $("normalized").textContent=JSON.stringify({...e,raw:undefined},null,2);
+ $("annotation").value=notes.get(e.id)||"";
+ $("copy").lastElementChild.textContent=t("コピー","Copy");
+ if(!$("detail").open)$("detail").showModal();$("detail").scrollTop=0;
+}
+function panel(root,title,symbol="trend"){
+ const section=el("section","panel pad"),heading=el("h2");heading.append(icon(symbol),title);section.append(heading);root.append(section);return section;
+}
+function moreRows(root,items,show,pageSize=30){
+ let offset=0;
+ const button=el("button","",t("さらに表示","Show more"));
+ function next(){
+  button.remove();
+  for(const entry of items.slice(offset,offset+pageSize))show(entry);
+  offset+=pageSize;if(offset<items.length)root.append(button);
+ }
+ button.onclick=next;next();
+ if(!items.length)root.append(el("p","empty",t("該当データなし","No matching data")));
+}
+function renderAnalysis(){
+ const root=$("analysis");root.replaceChildren();
+ const grid=el("div","grid");root.append(grid);
+ const times=panel(grid,t("障害の経過","Incident milestones"),"clock");
+ for(const [key,label] of Object.entries({start:"推定発生|Estimated onset",detected:"検知|Detected",recognized:"認知|Recognized",response_started:"対応開始|Response",end:"推定復旧|Estimated end",recovery_confirmed:"復旧確認|Confirmed recovery"})){
+  const row=lineItem(times,tr(label),date(Date.parse(stats[key])));
+  if(stats.evidence?.[key]!=null)row.lastElementChild.append(" ",ref(stats.evidence[key]));
+ }
+ const sloBox=panel(grid,"SLO · "+value(slo.type)+(slo.assumed?t("（試算）"," (estimate)"):""),"budget");
+ lineItem(sloBox,t("目標 / 観測 SLI","Target / observed SLI"),pct(slo.target_pct)+" / "+pct(slo.sli_pct));
+ lineItem(sloBox,t("予算 / 残量","Budget / remaining"),num(slo.budget,4)+" / "+num(slo.remaining,4)+" "+value(slo.unit));
+ lineItem(sloBox,t("観測数 / 期間の総数","Observed / period"),num(slo.observed)+" / "+num(slo.period));
+ lineItem(sloBox,t("消費率","Consumed"),pct(slo.consumed_pct));
+ lineItem(sloBox,t("バーンレート","Burn rate"),slo.burn_rate==null?"—":num(slo.burn_rate)+"×");
+ lineItem(sloBox,t("同規模の再発後","After one recurrence"),pct(slo.repeat_consumed_pct));
+ const timing=panel(grid,t("応答時間","Response time")+" · ms","trail");
+ for(const p of ["mean","p50","p90","p95","p99","max"])lineItem(timing,p.toUpperCase(),num(stats.latency?.[p],3));
+ for(const [key,label] of Object.entries({errors_by_service:"サービス別エラー|Errors by service",errors_by_endpoint:"エンドポイント別エラー|Errors by endpoint",errors_by_resource:"リソース別エラー|Errors by resource",statuses:"HTTP ステータス|HTTP status"})){
+  const node=panel(grid,tr(label),"list"),values=Object.entries(stats[key]||{}).sort((a,b)=>b[1]-a[1]);
+  moreRows(node,values,([name,count])=>lineItem(node,name,num(count)),8);
+ }
+ const changes=panel(grid,t("変更前後の HTTP エラー率","HTTP error rate around changes"),"trail");
+ changes.append(el("p","muted",t("比較幅（片側）","Each window ")+duration(1000*stats.window_seconds)));
+ moreRows(changes,stats.changes||[],item=>{
+  const row=el("div","line");row.append(ref(item.id),el("span","",pct(item.before.error_rate)+" → "+pct(item.after.error_rate)));changes.append(row);
+ },8);
+ const anomalies=panel(root,t("異常の推定","Estimated anomalies"),"alert");
+ anomalies.append(el("p","muted",t("時間的な近接だけでは原因を特定できません。","Proximity alone does not establish causality.")));
+ if(stats.anomalies_truncated)anomalies.append(el("p","yellow",t("一部の推定のみ収録","Only a subset is included.")));
+ moreRows(anomalies,stats.anomalies||[],a=>{
+  const item=el("article");item.append(el("strong","",a.reason+" · "+num(a.value,4)+"  /  "+t("閾値 ","threshold ")+num(a.threshold,4)),el("p","muted",date(Date.parse(a.from))+" – "+date(Date.parse(a.to))+" "+tz));
+  for(const id of a.ids||[])item.append(ref(id));anomalies.append(item);
+ },15);
+}
+function renderDiagnostics(){
+ const root=$("diagnostics");root.replaceChildren();
+ const files=panel(root,t("解析対象","Inputs"),"file");files.append(el("p","muted",$("parseInfo").textContent));
+ moreRows(files,report.files,file=>lineItem(files,file.source,file.format+" · "+t("確信度 ","confidence ")+num(file.confidence)+"% · "+num(file.records)+t(" 件 · エラー "," records · errors ")+num(file.failed)));
+ const issues=panel(root,t("解析時の注意","Diagnostics"),"alert");
+ if(report.failed+report.unknown>report.issues.length)issues.append(el("p","yellow",t("先頭の診断のみ収録しています。","Only the first diagnostics were retained.")));
+ moreRows(issues,report.issues,i=>lineItem(issues,i.source+" · "+i.line,i.reason+" — "+i.hint));
+}
+$("close").onclick=()=>$("detail").close();
+$("detail").onclick=e=>{if(e.clientX<$("detail").getBoundingClientRect().left)$("detail").close()};
+$("annotation").oninput=()=>{
+ const s=$("annotation").value;if(s.trim())notes.set(active.id,s);else notes.delete(active.id);
+};
+$("detail").onclose=()=>{active=null;if($("kind").value===":notes"||$("search").value)filter();else{renderRows();drawLanes()}};
+$("copy").onclick=async()=>{
+ try{await navigator.clipboard.writeText($("raw").textContent);$("copy").lastElementChild.textContent=t("コピー済み","Copied")}
+ catch{
+  const range=document.createRange();range.selectNodeContents($("raw"));const s=window.getSelection();s.removeAllRanges();s.addRange(range);
+  $("copy").lastElementChild.textContent=t("選択済み・手動コピー","Selected · copy manually");
+ }
+};
+$("export").onclick=()=>{
+ const items=Array.from(notes,([id,text])=>({id,utc:byId.get(id).utc,line:byId.get(id).line,source:byId.get(id).source,text}));
+ const blob=new Blob([JSON.stringify({schema:"incidentrail.notes.v1",items},null,2)],{type:"application/json"});
+ const a=el("a");a.href=URL.createObjectURL(blob);a.download="incidentrail-notes.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$("import").onclick=()=>$("noteFile").click();
+$("noteFile").onchange=async()=>{
+ const file=$("noteFile").files[0];if(!file)return;
+ try{
+  if(file.size>16*1024*1024)throw Error();
+  const obj=JSON.parse(await file.text());
+  if(obj.schema!=="incidentrail.notes.v1"||!Array.isArray(obj.items))throw Error();
+  const pending=new Map();
+  for(const item of obj.items){
+   const e=byId.get(item.id);
+   if(!e||e.source!==item.source||e.line!==item.line||e.utc!==item.utc||typeof item.text!=="string"||item.text.length>4000)throw Error();
+   pending.set(e.id,item.text);
+  }
+  if([...pending.keys()].some(id=>notes.has(id))&&!confirm(t("同じイベントの注釈を上書きしますか？","Overwrite existing notes for matching events?")))return;
+  for(const [id,text] of pending)notes.set(id,text);filter();
+ }catch{alert(t("注釈の形式、サイズ、対象レポートを確認してください。","Check notes format, file size, and report identity."))}
+ finally{$("noteFile").value=""}
+};
+function locate(canvas,e){
+ const rect=canvas.getBoundingClientRect();
+ return {px:e.clientX-rect.left,py:e.clientY-rect.top};
+}
+function hit(px,py){
+ let nearest=null,distance=13;
+ for(const m of markers){
+  const d=Math.hypot(m.x-px,m.y-py);if(d<distance){nearest=m;distance=d}
+ }
+ return nearest;
+}
+function bucketAt(px){return buckets[clamp(Math.floor((px-left)*buckets.length/plot),0,buckets.length-1)]}
+function showTip(canvas,e,px,py){
+ const tip=$("tooltip");
+ if(px<left||px>left+plot){tip.hidden=true;return}
+ const ms=timeAt(px);
+ let text=date(ms);
+ if(canvas===$("timeline")){
+  const mark=hit(px,py);
+  if(mark){
+   const ev=mark.e;
+   text=exact(ev,true)+"  ·  "+(ev.service||ev.format)+(mark.count>1?"  ×"+num(mark.count):"")+"\n"+ev.kind+"  "+(ev.message||ev.raw).slice(0,160);
+  }
+ }else{
+  const b=bucketAt(px);text=date(start+b.index*bucketWidth)+"  ·  "+num(b.events)+t(" 件"," events");
+  for(const [n,,label,unit] of breakdown(b).slice(0,12))text+="\n"+label+"  "+num(n)+(unit||"");
+ }
+ tip.textContent=text;tip.hidden=false;
+ tip.style.left=clamp(e.clientX+14,4,window.innerWidth-tip.offsetWidth-6)+"px";
+ tip.style.top=(e.clientY+tip.offsetHeight+22>innerHeight?Math.max(4,e.clientY-tip.offsetHeight-12):e.clientY+14)+"px";
+}
+let frame=0;
+function requestPaint(){
+ if(frame)return;
+ frame=requestAnimationFrame(()=>{frame=0;drawLanes();drawMetrics()});
+}
+for(const canvas of [$("timeline"),$("metric")]){
+ canvas.onwheel=e=>{
+  const {px}=locate(canvas,e);
+  if(px<left){
+   if(canvas===$("timeline")&&$("lanes").scrollHeight>$("lanes").clientHeight){$("lanes").scrollTop+=e.deltaY;e.preventDefault()}
+   return;
+  }
+  e.preventDefault();zoom(e.deltaY>0?1.35:1/1.35,clamp((px-left)/plot,0,1));
+ };
+ canvas.onpointerdown=e=>{
+  if(e.button!==0)return;
+  const {px,py}=locate(canvas,e);if(px<left||px>left+plot)return;
+  canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:px,y:py,now:px,start,end,select:e.shiftKey};$("tooltip").hidden=true;
+ };
+ canvas.onpointermove=e=>{
+  const {px,py}=locate(canvas,e);
+  hover=px;
+  if(drag&&drag.id===e.pointerId){
+   drag.now=clamp(px,left,left+plot);
+   if(!drag.select&&Math.abs(px-drag.x)>3){
+    const delta=(drag.x-px)/plot*(drag.end-drag.start);
+    range(drag.start+delta,drag.end+delta);
+   }else requestPaint();
+  }else{
+   canvas.style.cursor=canvas===$("timeline")&&hit(px,py)?"pointer":"crosshair";
+   showTip(canvas,e,px,py);requestPaint();
+  }
+ };
+ canvas.onpointerup=e=>{
+  const d=drag;if(!d||d.id!==e.pointerId)return;drag=null;hover=null;
+  const {px,py}=locate(canvas,e);
+  if(Math.abs(px-d.x)>3){
+   if(d.select)range(timeAt(Math.min(d.x,d.now)),timeAt(Math.max(d.x,d.now)));
+  }else if(canvas===$("timeline")){
+   const m=hit(px,py);if(m)details(m.e);
+  }else{
+   const b=bucketAt(px),a=Math.ceil(start+b.index*bucketWidth),z=b.index===buckets.length-1?end:Math.ceil(start+(b.index+1)*bucketWidth)-1;
+   range(a,z);$("listing").scrollIntoView({block:"nearest"});
+  }
+  requestPaint();
+ };
+ canvas.onpointercancel=()=>{drag=null;hover=null;requestPaint()};
+ canvas.onpointerleave=()=>{$("tooltip").hidden=true;hover=null;requestPaint()};
+}
+$("lanes").onscroll=()=>{drawLanes();$("tooltip").hidden=true};
+$("zoomIn").onclick=()=>zoom(.5);$("zoomOut").onclick=()=>zoom(2);
+$("fit").onclick=()=>range(min,max);
+$("jump").onclick=()=>{
+ $("jumpBox").hidden=!$("jumpBox").hidden;
+ $("from").value=local(start);$("to").value=local(end);$("jumpError").textContent="";
+};
+$("jumpBox").onsubmit=e=>{
+ e.preventDefault();
+ const a=parseLocal($("from").value),b=$("to").value?parseLocal($("to").value):a+Math.min(60000,end-start);
+ if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||a>max||b<min){
+  $("jumpError").textContent=t("レポート内の有効な範囲を指定してください","Choose a valid range within the report");return;
+ }
+ range(Math.max(min,a),Math.min(max,b));$("jumpBox").hidden=true;
+};
+$("metricType").onchange=drawMetrics;
+$("theme").onclick=()=>{
+ const day=document.documentElement.classList.toggle("day");
+ $("theme").replaceChildren(icon(day?"moon":"sun"));draw();
+};
+$("language").onchange=()=>{translate();filter()};
+$("zone").onchange=()=>{refreshClock();renderAnalysis();redraw()};
+$("precision").onchange=renderRows;
+$("nextPage").onclick=()=>{page++;renderRows();$("listing").scrollIntoView()};
+$("prevPage").onclick=()=>{page--;renderRows();$("listing").scrollIntoView()};
+for(const id of ["severity","kind","resource","service"])$(id).onchange=filter;
+for(const id of ["errors","group"])$(id).onclick=()=>{
+ $(id).setAttribute("aria-pressed",String(!on(id)));filter();
+};
+let searchTimer;
+$("search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(filter,120)};
+$("reset").onclick=()=>{
+ for(const id of ["search","service","resource","severity","kind"])$(id).value="";
+ $("errors").setAttribute("aria-pressed","false");filter();
+};
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{
+ document.querySelectorAll("[data-tab]").forEach(other=>{
+  other.classList.toggle("on",btn===other);$(other.dataset.tab).hidden=other!==btn;
+ });
+ draw();
+});
+window.addEventListener("resize",draw);
+translate();filter();
+</script>
+</body>
+</html>

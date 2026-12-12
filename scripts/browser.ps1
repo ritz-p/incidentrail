@@ -1,0 +1,110 @@
+# Windows smoke test for trusted, synthetic incidentrail reports only.
+# Runs local file:// in two isolated Edge sessions. No WebDriver or server.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)] [string] $Report,
+    [string] $Screenshot,
+    [string] $WorkDir = (Join-Path $PWD 'work\browser'),
+    [string] $Edge = (Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft\Edge\Application\msedge.exe'),
+    [ValidateRange(320,4096)] [int] $Width = 1440,
+    [ValidateRange(500,4096)] [int] $Height = 1080
+)
+$ErrorActionPreference = 'Stop'
+if (-not (Test-Path -LiteralPath $Edge -PathType Leaf)) { throw 'Edge not found. Pass -Edge with its executable path.' }
+$source = (Resolve-Path -LiteralPath $Report).ProviderPath
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$html = [IO.File]::ReadAllText($source, $utf8)
+if (-not $html.Contains('id="timeline"') -or -not $html.Contains('id="data"') -or -not $html.Contains('</body>')) {
+    throw 'Expected an incidentrail report.'
+}
+$session = Join-Path ($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WorkDir)) ('edge-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($session)
+$testPage = Join-Path $session 'verify.html'
+$probe = @'
+<script>
+(() => {
+ const out=document.createElement('pre');out.id='browser-result';
+ try {
+  const result={initial_layout_ms:0};
+  const check=(test,message)=>{if(!test)throw Error(message)};
+  const id=k=>document.getElementById(k);
+  const time=(key,f)=>{const a=performance.now();f();void document.body.offsetHeight;result[key]=+(performance.now()-a).toFixed(2)};
+  const change=(key,v)=>{id(key).value=v;id(key).dispatchEvent(new Event('change'))};
+  void document.body.offsetHeight;
+  result.initial_layout_ms=+performance.now().toFixed(2);
+  check(id('kpis').children.length===6,'Summary not initialized');
+  check(document.querySelector('#rows button.event'),'Use a nonempty synthetic report');
+  check(id('timeline').width>0&&id('metric').width>0,'No charts');
+  check(document.documentElement.scrollWidth<=innerWidth+1,'Page overflows');
+  result.rows=events.length;
+  const rangeBefore=end-start;
+  time('zoom_ms',()=>id('zoomIn').click());
+  check(end-start<rangeBefore,'Zoom did not change viewport');
+  const initialStart=start;
+  const canvas=id('timeline'),rect=canvas.getBoundingClientRect();
+  const x0=rect.left+rect.width*.6,y0=rect.top+12;
+  time('wheel_ms',()=>canvas.dispatchEvent(new WheelEvent('wheel',{clientX:x0,clientY:y0,deltaY:-120,cancelable:true})));
+  check(start>initialStart,'Wheel zoom failed');
+  id('fit').click();check(end-start===rangeBefore,'Could not restore range');
+  time('filter_ms',()=>id('errors').click());
+  check(visible.length===events.filter(isError).length,'Error filter mismatch');
+  id('reset').click();
+  if(id('service').options.length>1){
+   const name=id('service').options[1].value;
+   change('service',name);check(visible.length&&visible.every(e=>e.service===name),'Service mismatch');
+   id('reset').click();
+  }
+  check(visible.length===events.length,'Reset failed');
+  time('detail_ms',()=>document.querySelector('#rows button.event').click());
+  check(id('detail').open&&id('raw').textContent===events[0].raw,'Detail mismatch');
+  id('annotation').value='synthetic note';
+  id('annotation').dispatchEvent(new Event('input'));
+  check(notes.get(events[0].id)==='synthetic note','Note update failed');
+  id('close').click();
+  change('language','en');check(document.documentElement.lang==='en','Language mismatch');
+  change('zone','UTC');check(tz==='UTC','Time zone mismatch');
+  id('theme').click();check(document.documentElement.classList.contains('day'),'Theme mismatch');
+  for(const key of ['latency','failed','rate','status'])change('metricType',key);
+  for(const key of ['analysis','diagnostics','overview']){
+   document.querySelector('[data-tab="'+key+'"]').click();check(!id(key).hidden,'Missing tab');
+  }
+  out.textContent='PASS '+JSON.stringify(result);
+ }catch(err){out.textContent='FAIL '+err.message}
+ document.body.replaceChildren(out);
+})();
+</script>
+'@
+[IO.File]::WriteAllText($testPage, $html.Replace('</body>', $probe + '</body>'), $utf8)
+function Invoke-IncidentrailEdge {
+    param([string] $Mode, [string] $Path, [string] $Flag)
+    $profile = Join-Path $session $Mode
+    $stdout = Join-Path $session ($Mode + '.out')
+    $stderr = Join-Path $session ($Mode + '.err')
+    $url = [Uri]::new($Path).AbsoluteUri
+    $browserArgs = @('--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions',
+        '--disable-sync','--disable-background-networking','--disable-component-update','--disable-gpu',
+        '--force-device-scale-factor=1', "--window-size=$Width,$Height",
+        ('--user-data-dir="' + $profile + '"'), $Flag, ('"' + $url + '"'))
+    $proc = Start-Process -FilePath $Edge -ArgumentList $browserArgs -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    if ($proc.ExitCode -ne 0) { throw "Edge failed. Check $stderr" }
+    return $stdout
+}
+$dump = Invoke-IncidentrailEdge 'verify' $testPage '--dump-dom'
+$dom = [IO.File]::ReadAllText($dump, $utf8)
+if ($dom -notmatch '<pre id="browser-result">PASS (\{[^<]*\})</pre>') {
+    if ($dom -match '<pre id="browser-result">FAIL ([^<]*)</pre>') { throw $Matches[1] }
+    throw "Browser test failed. Inspect $dump"
+}
+$result = $Matches[1]
+if ($Screenshot) {
+    $png = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Screenshot)
+    if ([IO.Path]::GetExtension($png) -ne '.png' -or $png -eq $source) { throw 'Choose a .png output.' }
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($png))
+    $capture = Join-Path $session 'capture.png'
+    [void](Invoke-IncidentrailEdge 'capture' $source ('--screenshot="' + $capture + '"'))
+    if (-not (Test-Path -LiteralPath $capture) -or (Get-Item -LiteralPath $capture).Length -lt 1024) { throw 'No screenshot generated.' }
+    Copy-Item -LiteralPath $capture -Destination $png -Force
+    Write-Output "Screenshot $png"
+}
+Write-Output "PASS $result"
+Write-Output "Isolated test files $session"

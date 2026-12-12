@@ -1,0 +1,5 @@
+# All locked packages must offer one of these license choices.
+# unicode-ident also requires the Unicode License v3.
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Zlib"]
+confidence-threshold = 0.93
