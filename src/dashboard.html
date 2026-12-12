@@ -67,6 +67,20 @@ h3{font-size:14px;margin:16px 0 9px}
 .search svg{position:absolute;top:9px;left:11px;color:var(--dim)}
 .search input{width:100%;padding-left:35px;background:var(--surface)}
 .controls select{max-width:12em;background:var(--surface)}
+#facetPanel{padding:12px 16px;margin-bottom:12px}
+#facetGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;max-height:285px;overflow:auto}
+#facetGrid h3{margin:8px 0 5px;font-size:12px;color:var(--dim)}
+.choices{max-height:140px;overflow:auto}
+.choices label{display:flex;align-items:center;cursor:pointer;gap:8px;padding:3px 6px;border-radius:4px}
+.choices label:hover{background:var(--hover)}
+.choices input{min-height:auto;margin:0;accent-color:var(--accent)}
+.choices span,#activeFacets span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.choices small{color:var(--dim);margin-left:auto}
+#activeFacets:not(:empty){margin:0 0 12px}
+#activeFacets button{min-height:27px;max-width:min(100%,320px);font-size:12px}
+#queryError{margin:0 0 10px}
+#queryError:empty{display:none}
+#eventAttributes{padding-bottom:5px}
 input::placeholder{color:var(--dim)}
 .bar{padding:11px 16px;border-bottom:1px solid var(--stroke);gap:9px 16px;min-height:49px}
 .legend{font-size:12px;gap:13px}
@@ -159,11 +173,19 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 </nav>
 <section id="overview">
 <div class="controls">
-<label class="search"><i data-icon="search"></i><input type="search" id="search" data-label="イベント、ID、ログを検索|Search events, IDs and logs"></label>
+<label class="search"><i data-icon="search"></i><input type="search" id="search" maxlength="2048" aria-describedby="queryError" data-label="ログ検索  env:prod @http.status_code:>=500|Search  env:prod @http.status_code:>=500"></label>
+<button id="facets" aria-pressed="false" aria-controls="facetPanel" aria-expanded="false"><i data-icon="lanes"></i><span data-t="属性で絞る|Facets"></span></button>
 <select id="service"></select><select id="resource"></select><select id="severity"></select><select id="kind"></select>
 <button id="errors" aria-pressed="false"><i data-icon="alert"></i><span data-t="エラーのみ|Errors"></span></button>
 <button id="reset" data-label="フィルター解除|Clear filters" class="icon"><i data-icon="reset"></i></button>
 </div>
+<p class="yellow" id="queryError" role="status"></p>
+<div class="flex" id="activeFacets"></div>
+<section class="panel" id="facetPanel" hidden>
+<p class="muted" data-t="同じ属性は OR、異なる属性は AND。件数は全期間で、同じ属性のチェックを外した場合の候補です。|OR within a facet, AND across facets. Counts use all times and omit the checkboxes for that facet."></p>
+<p><span data-t="検索例|Examples"></span> &nbsp;<code>service:checkout -env:test</code> &nbsp; / &nbsp; <code>@duration:&gt;500 "timeout"</code></p>
+<div id="facetGrid"></div>
+</section>
 <section class="panel">
 <div class="bar">
 <h2><i data-icon="lanes"></i><span data-t="サービス別イベント|Service lanes"></span></h2>
@@ -213,7 +235,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <button class="icon" id="close" data-label="閉じる|Close"><i data-icon="x"></i></button></div>
 <div class="pad">
 <div class="flex" id="eventTags"></div><h3 id="eventMessage"></h3>
-<div id="eventFields"></div><h3 data-t="関連イベント|Related events"></h3><div id="related"></div>
+<div id="eventFields"></div><div id="eventAttributes"></div><h3 data-t="関連イベント|Related events"></h3><div id="related"></div>
 <h3 class="flex"><span data-t="元レコード|Source record"></span><div class="grow"></div><button id="copy"><i data-icon="copy"></i><span data-t="コピー|Copy"></span></button></h3><pre id="raw"></pre>
 <details><summary data-t="正規化データ|Normalized event"></summary><pre id="normalized"></pre></details>
 <h3 data-t="注釈|Annotation"></h3><textarea id="annotation" rows="3" maxlength="4000" data-label="調査メモ|Investigation notes"></textarea>
@@ -321,7 +343,12 @@ function translate(){
    input.add(new Option(t("注釈あり","Annotated"),":notes"));
   }
   const distinct=new Set();
-  for(const e of events){if(e[id])distinct.add(e[id]);if(distinct.size>=1000)break}
+  for(const e of events){
+   if(id==="resource"){for(const v of attribute(e,id))distinct.add(v)}
+   else if(e[id])distinct.add(e[id]);
+   if(distinct.size>=1000)break;
+  }
+  if(current)distinct.add(current);
   for(const v of [...distinct].sort())input.add(new Option(v,v));
   input.value=current;
  }
@@ -354,11 +381,124 @@ function matchKind(e,k){
  default:return !k||e.kind===k;
  }
 }
+const facetFilters=new Map();
+const facetLabels=new Map([
+ ["env","環境|Environment"],["service","サービス|Service"],["version","バージョン|Version"],
+ ["resource_type","リソース種別|Resource type"],["resource","リソース|Resource"],
+ ["region","リージョン|Region"],["severity","重要度|Severity"],["http.status_code","HTTP|HTTP"],
+ ["kind","イベント種別|Kind"],["format","ログ形式|Format"],["account","アカウント|Account"],
+ ["az","ゾーン|Zone"],["cloud","クラウド|Cloud"]
+]);
+const extraTags=new Set(),resourceKinds=new Set();
+for(const e of events){
+ for(const k of Object.keys(e.tags||{}))extraTags.add(k);
+ for(const r of e.resources||[])resourceKinds.add(r.kind);
+}
+for(const key of [...extraTags].sort())if(!facetLabels.has(key)&&facetLabels.size<32)facetLabels.set(key,null);
+function attribute(e,key){
+ const refs=e.resources||[],tags=e.tags||{};
+ const list=v=>v==null||v===""?[]:[String(v)];
+ switch(key){
+  case "resource":return [...new Set([...list(e.resource),...refs.map(r=>r.id)])];
+  case "resource_type":return refs.length?[...new Set(refs.map(r=>r.kind))]:list(e.resource_type);
+  case "service":return list(tags.service||e.service);
+  case "status":return list(isError(e)?"error":e.severity);
+  case "http.status_code":return list(e.status);
+  case "duration":return list(e.latency_ms);
+  case "account":case "region":return list(tags[key]||e[key]);
+  case "source":case "format":case "kind":case "severity":case "trace_id":case "request_id":case "endpoint":case "span_id":return list(e[key]);
+  default:if(Object.hasOwn(tags,key))return list(tags[key]);
+   return refs.filter(r=>r.kind===key).map(r=>r.id);
+ }
+}
+// Quoted tokens can contain whitespace. User input never becomes executable regex.
+function compileSearch(query){
+ const aliases=new Map([["environment","env"],["latency_ms","duration"],["http_status","http.status_code"]]);
+ const fields=new Set([...facetLabels.keys(),...extraTags,...resourceKinds,"status","duration","trace_id","request_id","endpoint","source","span_id"]);
+ const tokens=[];let token="",quoted=false;
+ for(const ch of query){
+  if(ch==='"')quoted=!quoted;
+  else if(!quoted&&/\s/.test(ch)){if(token)tokens.push(token);token=""}
+  else token+=ch;
+ }
+ if(quoted)throw Error(t("引用符が閉じていません。","Close the quoted phrase."));
+ if(token)tokens.push(token);
+ if(tokens.length>32)throw Error(t("検索条件は32個までです。","Use up to 32 search terms."));
+ const terms=tokens.map(raw=>{
+  const negate=raw.startsWith("-")&&raw.length>1,term=(negate?raw.slice(1):raw).toLowerCase();
+  const colon=term.indexOf(":"),name=term.slice(0,colon).replace(/^@/,""),key=aliases.get(name)||name;
+  let match;
+  if(colon>0&&fields.has(key)){
+   let val=term.slice(colon+1);
+   if(!val)throw Error(t("属性の値を指定してください。","Enter an attribute value."));
+   if(key==="status"&&/^[<>=\d]/.test(val))return numericTerm("http.status_code",val,negate);
+   if(key==="http.status_code"||key==="duration")return numericTerm(key,val,negate);
+   match=e=>attribute(e,key).some(v=>v.toLowerCase()===val);
+  }else{
+   match=e=>[e.service,e.resource,e.kind,e.message,e.source,e.request_id,e.trace_id,e.raw,notes.get(e.id),"#"+e.id,
+    ...Object.values(e.tags||{}),...(e.resources||[]).map(r=>r.id)].some(v=>String(v??"").toLowerCase().includes(term));
+  }
+  return e=>match(e)!==negate;
+ });
+ return e=>terms.every(test=>test(e));
+}
+function numericTerm(key,val,negate){
+ const m=/^(>=|<=|>|<|=)?(\d+(?:\.\d+)?)$/.exec(val);
+ if(!m||!Number.isFinite(+m[2]))throw Error(t("数値の条件を確認してください。","Invalid numeric comparison."));
+ const limit=+m[2];
+ return e=>attribute(e,key).some(v=>m[1]===">"?+v>limit:m[1]==="<"?+v<limit:m[1]===">="?+v>=limit:m[1]==="<="?+v<=limit:+v===limit)!==negate;
+}
+function toggleFacet(key,v){
+ const choices=facetFilters.get(key)||new Set();
+ if(!choices.delete(v))choices.add(v);
+ if(choices.size)facetFilters.set(key,choices);else facetFilters.delete(key);
+ filter();
+}
+function renderFacets(candidates){
+ const chips=$("activeFacets");chips.replaceChildren();
+ for(const [key,choices] of facetFilters)for(const v of choices){
+  const button=el("button","on");button.title=key+":"+v;
+  button.append(el("span","",button.title),icon("x"));button.onclick=()=>toggleFacet(key,v);chips.append(button);
+ }
+ if($("facetPanel").hidden)return;
+ const grid=$("facetGrid"),scroll=new Map([...grid.children].map(s=>[s.dataset.key,s.lastChild.scrollTop]));
+ const fragment=document.createDocumentFragment();
+ for(const [key,label] of facetLabels){
+  const counts=new Map(),selected=facetFilters.get(key)||new Set();
+  for(const e of candidates){
+   if(!matchesFacets(e,key))continue;
+   for(const v of attribute(e,key))counts.set(v,(counts.get(v)||0)+1);
+  }
+  if(!counts.size&&!selected.size)continue;
+  const section=el("section"),options=el("div","choices");section.dataset.key=key;
+  section.append(el("h3","",label?tr(label):key),options);
+  const ranked=[...counts.keys()].filter(v=>!selected.has(v)).sort((a,b)=>counts.get(b)-counts.get(a)||a.localeCompare(b));
+  for(const v of [...selected,...ranked.slice(0,50)]){
+   const row=el("label"),box=el("input");box.type="checkbox";box.checked=selected.has(v);row.title=v;
+   box.onchange=()=>toggleFacet(key,v);
+   row.append(box,el("span","",v),el("small","mono",num(counts.get(v)||0)));options.append(row);
+  }
+  if(ranked.length>50)options.append(el("small","muted",t("未選択は上位50件。検索欄でほかの値を指定できます。","Top 50 unchecked. Search for other values.")));
+  fragment.append(section);
+ }
+ if(!fragment.childNodes.length)fragment.append(el("p","muted",t("該当する属性がありません。","No matching facets.")));
+ grid.replaceChildren(fragment);
+ for(const s of grid.children)if(s.dataset.key)s.lastChild.scrollTop=scroll.get(s.dataset.key)||0;
+}
+function matchesFacets(e,except){
+ for(const [key,choices] of facetFilters)if(key!==except&&!attribute(e,key).some(v=>choices.has(v)))return false;
+ return true;
+}
 function filter(){
- const term=$("search").value.trim().toLowerCase(),err=on("errors"),k=$("kind").value;
- const fields=["service","resource","severity"].map(key=>[key,$(key).value]).filter(([,v])=>v);
- matched=events.filter(e=>(!err||isError(e))&&matchKind(e,k)&&fields.every(([key,v])=>e[key]===v)&&
-  (!term||[e.service,e.resource,e.kind,e.message,e.source,e.request_id,e.trace_id,e.raw,notes.get(e.id),"#"+e.id].some(v=>v?.toLowerCase().includes(term))));
+ const err=on("errors"),k=$("kind").value,resource=$("resource").value;
+ const fields=["service","severity"].map(key=>[key,$(key).value]).filter(([,v])=>v);
+ let query;
+ try{query=compileSearch($("search").value.trim());$("queryError").textContent=""}
+ catch(ex){$("queryError").textContent=ex.message;query=()=>false}
+ const candidates=events.filter(e=>(!err||isError(e))&&matchKind(e,k)&&fields.every(([key,v])=>e[key]===v)&&
+  (!resource||attribute(e,"resource").includes(resource))&&query(e));
+ renderFacets(candidates);
+ matched=facetFilters.size?candidates.filter(e=>matchesFacets(e)):candidates;
  timed=matched.filter(e=>Number.isFinite(e.ms));
  services=[...new Set(timed.map(e=>e.service||e.format))].sort();
  $("lanes").scrollTop=0;redraw();
@@ -623,6 +763,11 @@ function details(e){
   ["HTTP|HTTP",e.status],["応答時間|Latency",e.latency_ms!=null?num(e.latency_ms,3)+" ms":""],["Request ID|Request ID",e.request_id],["Trace ID|Trace ID",e.trace_id]]){
   if(v)lineItem(fields,tr(label),v);
  }
+ const attributes=$("eventAttributes");attributes.replaceChildren();
+ if(e.resources?.length)attributes.append(el("h3","",t("関連リソース","Resources")));
+ for(const r of e.resources||[])lineItem(attributes,r.kind+" · "+r.role,[r.id,r.evidence].filter(Boolean).join(" · "));
+ if(Object.keys(e.tags||{}).length)attributes.append(el("h3","",t("属性","Tags")));
+ for(const [key,v] of Object.entries(e.tags||{}))lineItem(attributes,key,v);
  const related=$("related"),links=linked.get(e.id)||[];related.replaceChildren();
  const types={confirmed:t("識別子一致","Matching ID"),inferred:t("推定","Inferred"),temporal:t("時刻の近接のみ","Time only")};
  for(const link of links.slice(0,50)){
@@ -840,9 +985,16 @@ for(const id of ["errors","group"])$(id).onclick=()=>{
 };
 let searchTimer;
 $("search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(filter,120)};
-$("reset").onclick=()=>{
+function resetControls(){
+ clearTimeout(searchTimer);facetFilters.clear();
  for(const id of ["search","service","resource","severity","kind"])$(id).value="";
- $("errors").setAttribute("aria-pressed","false");filter();
+ $("errors").setAttribute("aria-pressed","false");
+}
+$("reset").onclick=()=>{resetControls();filter()};
+$("facets").onclick=()=>{
+ const show=$("facetPanel").hidden;$("facetPanel").hidden=!show;
+ for(const attr of ["aria-expanded","aria-pressed"])$("facets").setAttribute(attr,String(show));
+ if(show)filter();
 };
 document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll("[data-tab]").forEach(other=>{
