@@ -128,6 +128,22 @@ $probe = @'
    id('close').click();
   }
   document.querySelector('[data-tab="overview"]').click();
+  document.querySelector('[data-tab="versions"]').click();
+  check(!id('versions').hidden,'Missing version comparisons');
+  if(stats.versions.groups.length){
+   check(document.querySelector('#versions .version-row'),'Missing version statistics');
+   document.querySelector('#versions .version-row button').click();
+   check(id('detail').open && active.id===stats.versions.groups[0].metrics.evidence[0],'Version evidence mismatch');
+   id('close').click();
+  }
+  if(stats.versions.deployments.length){
+   const deployment=document.querySelector('#versions article');
+   check(deployment.querySelectorAll('.version-row').length===2,'Missing deployment windows');
+   deployment.querySelector('button').click();
+   check(id('detail').open && active.id===stats.versions.deployments[0].id,'Deployment evidence mismatch');
+   id('close').click();
+  }
+  document.querySelector('[data-tab="overview"]').click();
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
