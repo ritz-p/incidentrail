@@ -1,0 +1,4 @@
+{"env":"production","account":"111122223333","region":"us-west-2","application_service":"payments","timestamp":"2026-01-01T12:02:25Z","service":"payments","status":200,"message":"OK","version":"v2"}
+{"env":"production","account":"111122223333","region":"us-west-2","application_service":"payments","timestamp":"2026-01-01T12:03:25Z","service":"payments","status":503,"message":"connection timeout","version":"v2"}
+{"env":"production","account":"111122223333","region":"us-west-2","application_service":"payments","timestamp":"2026-01-01T12:04:25Z","service":"payments","status":503,"message":"connection timeout","version":"v2"}
+{"env":"production","account":"111122223333","region":"us-west-2","application_service":"payments","timestamp":"2026-01-01T12:05:25Z","service":"payments","status":200,"message":"OK","version":"v2"}

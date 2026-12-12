@@ -1,0 +1,31 @@
+{
+  "env": "production",
+  "account": "111122223333",
+  "region": "us-west-2",
+  "application_service": "payments",
+  "terraform_plan": {
+    "timestamp": "2026-01-01T11:59:30Z",
+    "resource_changes": [
+      {
+        "address": "aws_ecs_service.payments",
+        "type": "aws_ecs_service",
+        "change": {
+          "actions": [
+            "update"
+          ],
+          "before": {
+            "desired_count": 3,
+            "secret": "never-include-old"
+          },
+          "after": {
+            "desired_count": 1,
+            "secret": "never-include-new"
+          },
+          "after_unknown": {
+            "id": true
+          }
+        }
+      }
+    ]
+  }
+}
