@@ -12,7 +12,9 @@ pub fn render(r: &Report, format: &str) -> Result<String, String> {
                 .replace('&', "\\u0026")
                 .replace('<', "\\u003c")
                 .replace('>', "\\u003e");
-            include_str!("dashboard.html").replacen("__REPORT_JSON__", &data, 1)
+            include_str!("dashboard.html")
+                .replace("/*__TRACES__*/", include_str!("traces.js"))
+                .replacen("__REPORT_JSON__", &data, 1)
         }
         "csv" => csv_events(r).map_err(|_| "CSV encoding failed")?,
         "svg" => svg(r),

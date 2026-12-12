@@ -1151,6 +1151,7 @@ $("facets").onclick=()=>{
  for(const attr of ["aria-expanded","aria-pressed"])$("facets").setAttribute(attr,String(show));
  if(show)filter();
 };
+/*__TRACES__*/
 document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll("[data-tab]").forEach(other=>{
   other.classList.toggle("on",btn===other);$(other.dataset.tab).hidden=other!==btn;

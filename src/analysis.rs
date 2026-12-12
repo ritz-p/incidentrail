@@ -3,6 +3,7 @@ mod classify;
 mod context;
 mod metrics;
 mod resources;
+mod traces;
 pub use classify::{classify, is_change, is_error};
 pub use context::links;
 
@@ -182,6 +183,7 @@ pub fn analyze(events: &[Event], cfg: &AnalysisConfig) -> Value {
     let incident = context::Observations::new(events).analyze(cfg);
     let mut report = json!({
         "resource_stats":resources::summarize(events,cfg),
+        "traces":traces::traces(events),
         "resource_thresholds":{"min_requests":cfg.min_requests,"error_threshold_pct":cfg.error_threshold_pct,"latency_limit_ms":cfg.latency_limit_ms},
         "requests":requests,"success":requests-failed,"failed":failed,
         "error_rate":fraction(failed,requests),"statuses":codes,"errors":errors,

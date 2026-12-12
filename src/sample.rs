@@ -190,6 +190,7 @@ fn one(path: &Path, i: usize) -> io::Result<()> {
     let (mut requests, mut failed) = (0, 0);
     let mut expected = vec![];
     let mut row = 0;
+    let mut sample_trace = String::new();
     for k in 0..=180 {
         let bad = (60..126).contains(&k);
         let count = if i == 10 && bad {
@@ -237,6 +238,9 @@ fn one(path: &Path, i: usize) -> io::Result<()> {
                 t.format("%Y-%m-%dT%H:%M:%S%.6fZ"),
                 t.format("%Y-%m-%dT%H:%M:%S%.6fZ")
             )?;
+            if i == 1 && k == 60 && j == 0 {
+                sample_trace = format!("1-67500000-{row:024x}");
+            }
             row += 1;
             expected.push(json!([t, "ALB", status]))
         }
@@ -244,11 +248,27 @@ fn one(path: &Path, i: usize) -> io::Result<()> {
     alb.flush()?;
     let save = |name: &str, value: serde_json::Value| fs::write(logs.join(name), value.to_string());
     let mut cw = vec![];
-    for k in [15, 298, 314, 348, 390, 421, 460, 525, 572, 628, 645, 731] {
+    for k in [
+        15,
+        298,
+        if i == 1 { 299 } else { 314 },
+        348,
+        390,
+        421,
+        460,
+        525,
+        572,
+        628,
+        645,
+        731,
+    ] {
         let bad = (298..630).contains(&k);
         let msg = if bad { error } else { "probe OK" };
         let stream = if i == 1 { "Checkout" } else { svc };
-        let app = json!({"service":stream,"message":msg,"severity":if bad{"error"}else{"info"},"request_id":format!("req-{k}"),"resource":"checkout-v2"});
+        let mut app = json!({"service":stream,"message":msg,"severity":if bad{"error"}else{"info"},"request_id":format!("req-{k}"),"resource":"checkout-v2"});
+        if i == 1 && k == 299 {
+            app["trace_id"] = json!(sample_trace);
+        }
         cw.push(json!({"logStreamName":"store/checkout/demo","timestamp":time(k).timestamp_millis(),"ingestionTime":time(k+1).timestamp_millis(),"message":app.to_string(),"eventId":k.to_string()}));
         expected.push(json!([time(k), stream, msg]))
     }
