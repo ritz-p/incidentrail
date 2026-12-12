@@ -76,6 +76,31 @@ $probe = @'
   }
   check(document.documentElement.scrollWidth<=innerWidth+1,'Facets overflow');
   id('facets').click();
+  change('laneMode','resource');
+  const expectedKeys=new Set();
+  for(const e of allTimed){
+   if(!e.resources?.length)expectedKeys.add('');
+   for(const r of e.resources||[])expectedKeys.add(r.key);
+  }
+  check(services.length===expectedKeys.size&&services.every(key=>expectedKeys.has(key)),'Incorrect resource lanes');
+  check(visible.length===events.length,'Lane switch duplicated events');
+  check(buckets.reduce((sum,b)=>sum+b.events,0)===allTimed.length,'Metrics double-counted events');
+  document.querySelector('[data-tab="resources"]').click();
+  check(!id('resources').hidden&&document.documentElement.scrollWidth<=innerWidth+1,'Resources page overflow');
+  if(stats.resource_stats?.length){
+   change('resourceSort','requests');
+   check(resourceResults.every((r,i)=>!i||resourceResults[i-1].requests>=r.requests),'Resource sorting failed');
+   const row=resourceResults[0];
+   change('resourceType',row.kind);
+   check(resourceResults.length>0&&resourceResults.every(r=>r.kind===row.kind),'Resource type filtering failed');
+   document.querySelector('#resourceRows button.resourceLink').click();
+   const count=events.filter(e=>e.resources?.some(r=>r.key===row.key)).length;
+   check(count&&visible.length===count&&!id('overview').hidden,'Resource drilldown failed');
+   id('reset').click();
+   check(visible.length===events.length,'Resource filter stayed active');
+  }
+  document.querySelector('[data-tab="overview"]').click();
+  change('laneMode','service');
   time('detail_ms',()=>document.querySelector('#rows button.event').click());
   check(id('detail').open&&id('raw').textContent===events[0].raw,'Detail mismatch');
   id('annotation').value='synthetic note';

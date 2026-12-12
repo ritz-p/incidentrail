@@ -59,8 +59,9 @@ h3{font-size:14px;margin:16px 0 9px}
 .kpi .flex{font-size:12px;color:var(--dim);gap:7px}
 .kpi strong{font-size:clamp(20px,1.9vw,30px);letter-spacing:-.6px;line-height:1.25;font-weight:620}
 .kpi small{font-size:12px;color:var(--dim);font-weight:400;letter-spacing:0}
-.tabs{border-bottom:1px solid var(--stroke);gap:24px;margin:11px 0 16px}
-.tabs button{background:none;border-radius:0;border:0;border-bottom:2px solid transparent;position:relative;top:1px;padding:12px 1px;color:var(--dim);font-weight:600;gap:8px}
+.tabs{border-bottom:1px solid var(--stroke);gap:24px;margin:11px 0 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.tabs button,.tabs #parseInfo{flex-shrink:0}
+.tabs button{background:none;border-radius:0;border:0;border-bottom:2px solid transparent;padding:12px 1px;color:var(--dim);font-weight:600;gap:8px}
 .tabs button.on{color:var(--accent);border-bottom-color:currentColor}
 .controls{gap:8px;margin-bottom:12px}
 .search{position:relative;flex:1;min-width:190px}
@@ -81,6 +82,28 @@ h3{font-size:14px;margin:16px 0 9px}
 #queryError{margin:0 0 10px}
 #queryError:empty{display:none}
 #eventAttributes{padding-bottom:5px}
+#eventAttributes button{padding:2px 8px;font-size:12px;min-height:26px;white-space:normal;text-align:left}
+#resourceTable{overflow:auto}
+#resourceTable table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#resourceTable th,#resourceTable td{text-align:right;padding:11px 14px;border-bottom:1px solid var(--stroke);white-space:nowrap}
+#resourceTable th{color:var(--dim);font-weight:500;background:var(--shade);font-size:12px}
+#resourceTable th:nth-child(-n+2),#resourceTable td:nth-child(-n+2){text-align:left}
+#resourceTable tr:hover{background:var(--card)}
+#resourceTable td:nth-child(2){min-width:170px;max-width:340px;white-space:normal}
+#resourceTable td small{display:block;color:var(--dim);line-height:1.65}
+#resourceTable .resourceLink{padding:0;min-height:0;border:0;background:none;white-space:normal;color:var(--accent);text-align:left;font-weight:600}
+#resourceTable .resourceLink:hover{text-decoration:underline}
+#resourceTable .ratio{width:78px;height:4px;border-radius:3px;background:var(--stroke);margin:4px 0 0 auto;overflow:hidden}
+#resourceTable .ratio b{display:block;height:100%;background:var(--error)}
+#resourceTable .evidence button{min-height:24px;padding:2px 6px;margin-left:4px}
+#resourceTable .tag{font-weight:500}
+#resourceTable .tag.muted{color:var(--dim)}
+#resourceTable .tag.red{color:var(--error)}
+#resourceTable .tag.blue{color:var(--note)}
+#resources .controls{margin-block:14px}
+#laneMode{min-height:29px;font:inherit;background:transparent;color:var(--fg);padding:4px 6px}
+#laneMode option{background:var(--surface)}
+#laneHint{font-size:12px;color:var(--dim);padding:5px 16px;background:var(--shade)}
 input::placeholder{color:var(--dim)}
 .bar{padding:11px 16px;border-bottom:1px solid var(--stroke);gap:9px 16px;min-height:49px}
 .legend{font-size:12px;gap:13px}
@@ -167,6 +190,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <section class="kpis" id="kpis"></section>
 <nav class="tabs">
 <button class="on" data-tab="overview"><i data-icon="trail"></i><span data-t="タイムライン|Timeline"></span></button>
+<button data-tab="resources"><i data-icon="server"></i><span data-t="リソース|Resources"></span><span class="chip" id="resourceCount"></span></button>
 <button data-tab="analysis"><i data-icon="trend"></i><span data-t="分析|Analysis"></span></button>
 <button data-tab="diagnostics"><i data-icon="file"></i><span data-t="入力ファイル|Sources"></span><span class="chip" id="fileCount"></span></button>
 <div class="grow wide"></div><span id="parseInfo" class="muted wide"></span>
@@ -188,7 +212,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 </section>
 <section class="panel">
 <div class="bar">
-<h2><i data-icon="lanes"></i><span data-t="サービス別イベント|Service lanes"></span></h2>
+<h2><i data-icon="lanes"></i><select id="laneMode" data-label="レーンの表示単位|Group lanes by"><option value="service" data-t="サービス別イベント|Service lanes"></option><option value="resource" data-t="リソース別イベント|Resource lanes"></option></select></h2>
 <div class="legend">
 <span><b class="green"></b><span data-t="通常|Normal"></span></span><span><b class="red"></b><span data-t="エラー|Error"></span></span>
 <span><b class="yellow"></b><span data-t="警告|Warning"></span></span><span><b class="purple"></b><span data-t="変更|Change"></span></span>
@@ -200,6 +224,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <form id="jumpBox" class="flex" hidden><span id="jumpZone" class="muted"></span>
 <input type="datetime-local" id="from" step="any" required data-label="開始|From"><span>–</span><input type="datetime-local" id="to" step="any" data-label="終了（任意）|To (optional)">
 <button class="on" data-t="移動|Go"></button><span id="jumpError" class="red"></span></form>
+<p id="laneHint" hidden data-t="同じイベントを関連する各レーンに表示します。下のメトリクスと一覧では 1 件として扱います。|Each linked resource has a lane. Metrics and the list count each event once."></p>
 <canvas id="axis"></canvas><div id="lanes"><canvas id="timeline" data-label="イベント時系列。詳細は下のイベント一覧を参照|Timeline. See event list for details"></canvas><div id="spacer"></div></div>
 <div class="bar" id="metricbar">
 <h2><i data-icon="trend"></i><span data-t="メトリクス|Metrics"></span></h2>
@@ -223,6 +248,29 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <div id="rows"></div>
 <div class="foot flex"><span id="page"></span><div class="grow"></div><button id="prevPage" class="icon" data-label="前のページ|Previous page"><i data-icon="left"></i></button><button class="icon" id="nextPage" data-label="次のページ|Next page"><i data-icon="right"></i></button></div>
 </section>
+</section>
+<section id="resources" hidden>
+<h2><i data-icon="server"></i><span data-t="リソース別の観測結果|Resource observations"></span></h2>
+<p class="muted" data-t="レポート生成時の集計です。リソース名を選ぶとフィルターを解除して関連イベントに移動します。異常候補は障害原因の確定を意味しません。|Report-wide statistics. Select a resource to reset filters and see its events. A flag is a lead, not a root cause."></p>
+<div class="controls">
+<label class="search"><i data-icon="search"></i><input type="search" id="resourceSearch" data-label="リソース名、環境、リージョンで検索|Find by resource, environment or region"></label>
+<select id="resourceType" data-label="リソース種別|Resource type"></select>
+<select id="resourceState" data-label="判定|Assessment"><option value="" data-t="すべての判定|All states"></option><option value="abnormal" data-t="異常候補|Flagged"></option><option value="observed" data-t="観測あり|Observed"></option><option value="unknown" data-t="判定保留|Unknown"></option></select>
+<select id="resourceSort" data-label="並び順|Sort by"><option value="rank" data-t="調査の優先順|Priority"></option><option value="error_rate" data-t="HTTP エラー率順|HTTP error rate"></option><option value="p95" data-t="P95 順|P95 latency"></option><option value="requests" data-t="リクエスト数順|Request count"></option></select>
+</div>
+<section class="panel">
+<div id="resourceTable">
+<table><thead><tr>
+<th data-t="判定|State"></th><th data-t="リソース|Resource"></th><th data-t="イベント|Events"></th><th data-t="エラー|Errors"></th>
+<th data-t="HTTP 失敗 / 総数|HTTP failed / total"></th><th data-t="HTTP エラー率|HTTP error rate"></th><th>P95 (ms)</th><th data-t="根拠の例|Evidence"></th>
+</tr></thead><tbody id="resourceRows"></tbody></table>
+</div>
+<p class="empty" id="noResource" data-t="条件に一致するリソースはありません。|No matching resources." hidden></p>
+<div class="foot flex"><span id="resourcePage"></span><div class="grow"></div>
+<button class="icon" id="resourcesPrev" data-label="前のページ|Previous page"><i data-icon="left"></i></button>
+<button class="icon" id="resourcesNext" data-label="次のページ|Next page"><i data-icon="right"></i></button></div>
+</section>
+<p class="muted" style="margin-block:12px" data-t="複数の行に同じイベントが含まれる場合があります。エラーには HTTP 以外の失敗も含みます。判定保留には観測不足が含まれます。|One event can appear under several resources. Errors include non-HTTP failures. Unknown includes insufficient evidence."></p>
 </section>
 <section id="analysis" hidden></section>
 <section id="diagnostics" hidden></section>
@@ -364,7 +412,7 @@ function translate(){
  for(const [symbol,label,v,c] of cards){
   const k=el("div","kpi"),caption=el("div","flex");caption.append(icon(symbol),label);k.append(caption,el("strong",c,v));$("kpis").append(k);
  }
- refreshClock();renderAnalysis();renderDiagnostics();
+ refreshClock();renderAnalysis();renderDiagnostics();setupResources();
 }
 function refreshClock(){
  tz=$("zone").value;clock=makeClock(tz);
@@ -382,6 +430,80 @@ function matchKind(e,k){
  }
 }
 const facetFilters=new Map();
+// Keys distinguish equal display labels across accounts, regions and environments.
+const resourceCatalog=new Map(),eventResources=new Map(),resourceRows=stats.resource_stats||[];
+let focusKey="",resourcePage=0,resourceResults=[];
+for(const e of events){
+ const keys=new Set();
+ for(const r of e.resources||[]){
+  if(!r.key)continue;
+  keys.add(r.key);
+  if(!resourceCatalog.has(r.key)){
+   const scope=[e.tags?.env,e.account,e.region].filter(Boolean).join(" · ");
+   resourceCatalog.set(r.key,{...r,scope});
+  }
+ }
+ eventResources.set(e.id,[...keys]);
+}
+function resourceLabel(key){
+ const r=resourceCatalog.get(key);
+ return r?[r.id,r.kind,r.scope,r.key].filter(Boolean).join(" · "):t("未特定","Unresolved");
+}
+function setupResources(){
+ $("resourceCount").textContent=num(resourceRows.length);
+ $("resourceSearch").placeholder=$("resourceSearch").title;
+ const kinds=$("resourceType"),current=kinds.value;
+ kinds.replaceChildren(new Option(t("全リソース種別","All resource types"),""));
+ for(const name of [...new Set(resourceRows.map(r=>r.kind))].sort().slice(0,1000))kinds.add(new Option(name,name));
+ kinds.value=current;
+ filterResources();
+}
+function filterResources(){
+ const term=$("resourceSearch").value.trim().toLowerCase(),sort=$("resourceSort").value;
+ const kind=$("resourceType").value,state=$("resourceState").value;
+ resourceResults=resourceRows.filter(r=>(!kind||r.kind===kind)&&(!state||r.state===state)&&(!term||resourceLabel(r.key).toLowerCase().includes(term)));
+ if(sort!=="rank")resourceResults.sort((a,b)=>(b[sort]??-1)-(a[sort]??-1));
+ resourcePage=0;renderResourcePage();
+}
+function renderResourcePage(){
+ const root=$("resourceRows"),offset=resourcePage*40,n=resourceResults.length;
+ root.replaceChildren();
+ $("noResource").hidden=!!n;
+ for(const r of resourceResults.slice(offset,offset+40)){
+  const row=el("tr"),state=el("td"),identity=el("td"),rate=el("td","",pct(r.error_rate)),examples=el("td","evidence");
+  const flag=r.state==="abnormal",known=r.state==="observed";
+  state.append(el("span","tag "+(flag?"red":known?"blue":"muted"),
+   flag?t("異常候補","Flagged"):known?t("観測あり","Observed"):t("判定保留","Unknown")));
+  const link=el("button","resourceLink",r.id);
+  link.title=resourceLabel(r.key);link.onclick=()=>focusResource(r.key);
+  identity.append(link,el("small","",[r.kind,resourceCatalog.get(r.key)?.scope,r.key].filter(Boolean).join(" · ")));
+  if(r.error_rate!=null){
+   const track=el("div","ratio"),fillBar=el("b");fillBar.style.width=clamp(r.error_rate,0,100)+"%";
+   track.append(fillBar);rate.append(track);
+  }
+  for(const id of (r.evidence||[]).slice(0,3))examples.append(ref(id));
+  if(!examples.childNodes.length)examples.textContent="—";
+  row.append(state,identity,el("td","",num(r.events)),el("td",r.errors?"red":"",num(r.errors)),
+   el("td","",num(r.failed)+" / "+num(r.requests)),rate,el("td","",num(r.p95,3)),examples);
+  root.append(row);
+ }
+ $("resourcePage").textContent=(n?num(offset+1)+" – "+num(Math.min(offset+40,n)):"0")+" / "+num(n);
+ $("resourcesPrev").disabled=resourcePage===0;$("resourcesNext").disabled=offset+40>=n;
+}
+function focusResource(key){
+ if(!resourceCatalog.has(key))return;
+ if($("detail").open)$("detail").close();
+ resetControls();focusKey=key;start=min;end=max;
+ $("group").setAttribute("aria-pressed","false");
+ $("laneMode").value="resource";filter();
+ document.querySelector('[data-tab="overview"]').click();
+ $("overview").scrollIntoView({block:"start"});
+}
+$("resourcesPrev").onclick=()=>{resourcePage--;renderResourcePage()};
+$("resourcesNext").onclick=()=>{resourcePage++;renderResourcePage()};
+$("resourceSearch").oninput=filterResources;
+for(const id of ["resourceType","resourceState","resourceSort"])$(id).onchange=filterResources;
+$("laneMode").onchange=()=>filter();
 const facetLabels=new Map([
  ["env","環境|Environment"],["service","サービス|Service"],["version","バージョン|Version"],
  ["resource_type","リソース種別|Resource type"],["resource","リソース|Resource"],
@@ -456,6 +578,11 @@ function toggleFacet(key,v){
 }
 function renderFacets(candidates){
  const chips=$("activeFacets");chips.replaceChildren();
+ if(focusKey){
+  const button=el("button","on");button.title=resourceLabel(focusKey);
+  button.append(icon("server"),el("span","",button.title),icon("x"));
+  button.onclick=()=>{focusKey="";filter()};chips.append(button);
+ }
  for(const [key,choices] of facetFilters)for(const v of choices){
   const button=el("button","on");button.title=key+":"+v;
   button.append(el("span","",button.title),icon("x"));button.onclick=()=>toggleFacet(key,v);chips.append(button);
@@ -496,12 +623,22 @@ function filter(){
  try{query=compileSearch($("search").value.trim());$("queryError").textContent=""}
  catch(ex){$("queryError").textContent=ex.message;query=()=>false}
  const candidates=events.filter(e=>(!err||isError(e))&&matchKind(e,k)&&fields.every(([key,v])=>e[key]===v)&&
-  (!resource||attribute(e,"resource").includes(resource))&&query(e));
+  (!resource||attribute(e,"resource").includes(resource))&&(!focusKey||eventResources.get(e.id).includes(focusKey))&&query(e));
  renderFacets(candidates);
  matched=facetFilters.size?candidates.filter(e=>matchesFacets(e)):candidates;
  timed=matched.filter(e=>Number.isFinite(e.ms));
- services=[...new Set(timed.map(e=>e.service||e.format))].sort();
+ const resourceMode=$("laneMode").value==="resource";
+ $("laneHint").hidden=!resourceMode;
+ const unique=new Set();
+ for(const e of timed)for(const lane of laneKeys(e,resourceMode))unique.add(lane);
+ services=[...unique].sort();
+ if(resourceMode&&focusKey&&unique.has(focusKey))services=[focusKey,...services.filter(id=>id!==focusKey)];
  $("lanes").scrollTop=0;redraw();
+}
+function laneKeys(e,resourceMode){
+ if(!resourceMode)return [e.service||e.format];
+ const keys=eventResources.get(e.id);
+ return keys.length?keys:[""];
 }
 function lowerBound(time){
  let a=0,b=timed.length;
@@ -529,7 +666,7 @@ function groupRows(){
  groups=[];
  for(let i=0;i<visible.length;i++){
   const e=visible[i],p=visible[i-1];
-  if(on("group")&&p&&p.message===e.message&&p.service===e.service&&p.kind===e.kind&&p.status===e.status&&p.resource===e.resource&&p.severity===e.severity&&p.manual===e.manual)groups.at(-1).count++;
+  if(on("group")&&p&&p.message===e.message&&p.service===e.service&&p.kind===e.kind&&p.status===e.status&&p.resource===e.resource&&p.severity===e.severity&&p.manual===e.manual&&eventResources.get(e.id).join(",")===eventResources.get(p.id).join(","))groups.at(-1).count++;
   else groups.push({e,count:1});
  }
  renderRows();
@@ -593,7 +730,7 @@ function drawAxis(delta){
   c.fillStyle=colors.error;c.globalAlpha=.24;
   const a=clamp(x(incident),left,left+plot),b=clamp(x(recovery),left,left+plot);c.fillRect(a,26,b-a,3);c.globalAlpha=1;
  }
- print(c,t("サービス","SERVICE"),14,15);line(c,left,0,left,29);
+ print(c,$("laneMode").value==="resource"?t("リソース","RESOURCE"):t("サービス","SERVICE"),14,15);line(c,left,0,left,29);
  for(const ms of ticks){const label=axisLabel(ms,delta),half=c.measureText(label).width/2;print(c,label,clamp(x(ms),left+half+2,width-half-5),15,colors.dim,"center")}
 }
 function overlay(c,h){
@@ -623,16 +760,19 @@ function drawLanes(){
  const priority={red:5,blue:4,yellow:3,purple:2,green:1};
  // Bucket dense runs on a fixed pixel grid. Keep isolated records at their exact time.
  const cells=Math.max(1,Math.floor(plot/30)),cellWidth=plot/cells;
- const deployments=new Map();
+ const deployments=new Map(),resourceMode=$("laneMode").value==="resource";
  for(const e of timed){
   if(e.ms>end)break;
-  const lane=groupsShown.get(e.service||e.format);if(!lane)continue;
-  const key=e.deployment_id||e.resource||e.service;
-  if(e.kind==="deploy_start")deployments.set(key,e.ms);
-  if((e.kind==="deploy_end"||e.kind==="deploy_failed"||e.kind==="rollback")&&deployments.has(key)){
-   const from=deployments.get(key);deployments.delete(key);
-   if(e.ms>=start){
-    c.globalAlpha=.24;c.fillStyle=colors.change;c.fillRect(Math.max(left,x(from)),lane.y-7,x(e.ms)-Math.max(left,x(from)),14);c.globalAlpha=1;
+  for(const laneId of laneKeys(e,resourceMode)){
+  const lane=groupsShown.get(laneId);if(!lane)continue;
+  if(e.kind.startsWith("deploy_")||e.kind==="rollback"){
+   const key=JSON.stringify([laneId,e.deployment_id||e.resource||e.service]);
+   if(e.kind==="deploy_start")deployments.set(key,e.ms);
+   if((e.kind==="deploy_end"||e.kind==="deploy_failed"||e.kind==="rollback")&&deployments.has(key)){
+    const from=deployments.get(key);deployments.delete(key);
+    if(e.ms>=start){
+     c.globalAlpha=.24;c.fillStyle=colors.change;c.fillRect(Math.max(left,x(from)),lane.y-7,x(e.ms)-Math.max(left,x(from)),14);c.globalAlpha=1;
+    }
    }
   }
   if(e.ms<start)continue;
@@ -641,15 +781,17 @@ function drawLanes(){
   if(mark){
    mark.count++;mark.x=mark.center;
    if(priority[kind]>priority[mark.kind]){mark.e=e;mark.kind=kind}
-  }else lane.dots.set(col,{e,x:px,center:left+(col+.5)*cellWidth,y:lane.y,count:1,kind});
+  }else lane.dots.set(col,{e,x:px,center:left+(col+.5)*cellWidth,y:lane.y,count:1,kind,laneId});
+  }
  }
  for(const [name,lane] of groupsShown){
   const y=lane.y;c.font="600 12px Segoe UI,sans-serif";
   const countText=num(lane.total);
-  let label=String(name).slice(0,28)||"—";
+  const fullLabel=resourceMode?resourceLabel(name):String(name);
+  let label=fullLabel.slice(0,28)||"—";
   const space=left-29-(left>130?c.measureText(countText).width:0);
   while(label.length>1&&c.measureText(label).width>space)label=label.slice(0,-1);
-  if(name.length>label.length)label+="…";
+  if(fullLabel.length>label.length)label+="…";
   print(c,label,14,y,colors.light);
   if(left>130){c.font="11px Consolas,monospace";print(c,countText,left-13,y,colors.dim,"right")}
   const dots=[...lane.dots.values()];
@@ -765,7 +907,12 @@ function details(e){
  }
  const attributes=$("eventAttributes");attributes.replaceChildren();
  if(e.resources?.length)attributes.append(el("h3","",t("関連リソース","Resources")));
- for(const r of e.resources||[])lineItem(attributes,r.kind+" · "+r.role,[r.id,r.evidence].filter(Boolean).join(" · "));
+ for(const r of e.resources||[]){
+  const row=lineItem(attributes,r.kind+" · "+r.role,r.evidence);
+  const button=el("button","",r.id+" · "+r.key);
+  button.title=resourceLabel(r.key);button.onclick=()=>focusResource(r.key);
+  row.lastChild.prepend(button," ");
+ }
  if(Object.keys(e.tags||{}).length)attributes.append(el("h3","",t("属性","Tags")));
  for(const [key,v] of Object.entries(e.tags||{}))lineItem(attributes,key,v);
  const related=$("related"),links=linked.get(e.id)||[];related.replaceChildren();
@@ -888,6 +1035,13 @@ function hit(px,py){
 function bucketAt(px){return buckets[clamp(Math.floor((px-left)*buckets.length/plot),0,buckets.length-1)]}
 function showTip(canvas,e,px,py){
  const tip=$("tooltip");
+ if(px<left&&canvas===$("timeline")&&$("laneMode").value==="resource"){
+  const key=services[Math.floor((py+$("lanes").scrollTop)/rowHeight)];
+  if(key===undefined){tip.hidden=true;return}
+  tip.textContent=resourceLabel(key);tip.hidden=false;
+  tip.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-6))+"px";
+  tip.style.top=Math.max(4,Math.min(e.clientY+12,innerHeight-tip.offsetHeight-6))+"px";return;
+ }
  if(px<left||px>left+plot){tip.hidden=true;return}
  const ms=timeAt(px);
  let text=date(ms);
@@ -896,6 +1050,7 @@ function showTip(canvas,e,px,py){
   if(mark){
    const ev=mark.e;
    text=exact(ev,true)+"  ·  "+(ev.service||ev.format)+(mark.count>1?"  ×"+num(mark.count):"")+"\n"+ev.kind+"  "+(ev.message||ev.raw).slice(0,160);
+   if($("laneMode").value==="resource")text=resourceLabel(mark.laneId)+"\n"+text;
   }
  }else{
   const b=bucketAt(px);text=date(start+b.index*bucketWidth)+"  ·  "+num(b.events)+t(" 件"," events");
@@ -986,7 +1141,7 @@ for(const id of ["errors","group"])$(id).onclick=()=>{
 let searchTimer;
 $("search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(filter,120)};
 function resetControls(){
- clearTimeout(searchTimer);facetFilters.clear();
+ clearTimeout(searchTimer);facetFilters.clear();focusKey="";
  for(const id of ["search","service","resource","severity","kind"])$(id).value="";
  $("errors").setAttribute("aria-pressed","false");
 }
