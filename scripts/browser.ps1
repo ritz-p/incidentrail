@@ -226,6 +226,59 @@ $probe = @'
    check(first.textContent==='#'+stats.investigation.ranking[0].first_error_id,'Wrong ranking evidence');
   }
   document.querySelector('[data-tab="overview"]').click();
+    {
+   const open=key=>document.querySelector('[data-tab="'+key+'"]').click();
+   const hostile='<img src=x onerror="throw 1">';
+   open('overview');id('reset').click();id('fit').click();
+   id('search').value='status:error';filter();
+   const anchor=events.find(isError)||events[0];
+   details(anchor);id('contextLogs').open=true;workspace.setContext();
+   change('contextScope','file');
+   const context=()=>[...id('contextResults').children].map(b=>Number(b.textContent.split(' ')[0].slice(1)));
+   const sameFile=events.filter(e=>e.source===anchor.source).sort((a,b)=>a.line-b.line||a.id-b.id);
+   const pos=sameFile.indexOf(anchor);
+   check(context().join()===sameFile.slice(Math.max(0,pos-3),pos+4).map(e=>e.id).join(),'Incorrect source context');
+   if(Number.isFinite(anchor.ms)){
+    change('contextScope','time');
+    const at=allTimed.indexOf(anchor);
+    check(context().join()===allTimed.slice(Math.max(0,at-3),at+4).map(e=>e.id).join(),'Incorrect chronological context');
+   }
+   id('pinEvent').click();id('close').click();
+   id('zoomIn').click();const windowStart=start;
+   const choice=attribute(anchor,'kind')[0];if(choice)toggleFacet('kind',choice);
+   open('workspace');
+   check(!id('workspace').hidden&&document.documentElement.scrollWidth<=innerWidth+1,'Workspace overflow');
+   id('searchName').value=hostile;id('saveSearch').click();
+   id('findings').value=hostile;id('hypotheses').value='Check replica count';
+   const session=JSON.parse(JSON.stringify(workspace.snapshot('test')));
+   check(session.searches.length===1&&session.pins[0]===anchor.id,'Search or pin not saved');
+   check(!id('workspace').querySelector('img'),'Unsafe search markup');
+   open('overview');id('reset').click();id('fit').click();
+   open('workspace');document.querySelector('#workspace .ws-item button').click();
+   check(!id('overview').hidden&&id('search').value==='status:error'&&start===windowStart&&(!choice||facetFilters.get('kind')?.has(choice)),'Search restore failed');
+   notes.clear();id('findings').value='unchanged';
+   for(const bad of [{...session,hash:'other'},{...session,current:{...session.current,query:'"broken'}},{...session,notes:[[anchor.id,9]]}]){
+    let rejected=false;
+    try{workspace.restore(bad,'test',()=>true)}catch{rejected=true}
+    check(rejected&&id('findings').value==='unchanged'&&!notes.size,'Invalid session accepted');
+   }
+   workspace.restore(session,'test',()=>false);
+   check(!notes.size,'Cancelled session overwrote notes');
+   workspace.restore(session,'test',()=>true);
+   check(notes.get(events[0].id)==='synthetic note'&&id('findings').value===hostile&&id('hypotheses').value==='Check replica count','Session restore failed');
+   open('workspace');
+   const plan=resources=>JSON.stringify({planned_values:{root_module:{resources}}});
+   const a={address:'aws_lb.test',port:80},b={address:'aws_lb.secondary',port:80};
+   workspace.previewDiff(plan([a,b]),plan([b,{...a,port:443}]));
+   const changes=id('configChanges');
+   check(changes.children.length===1&&changes.textContent.includes(a.address)&&!changes.textContent.includes('443'),'Resource order or hidden values incorrect');
+   workspace.previewDiff('{"old":1}',JSON.stringify({[hostile]:'CONFIG_ONLY_TEST'}));
+   id('revealConfig').click();
+   check(changes.children.length===2&&changes.textContent.includes('CONFIG_ONLY_TEST')&&!changes.querySelector('img'),'Unsafe diff or missing changes');
+   check(!JSON.stringify(workspace.snapshot('test')).includes('CONFIG_ONLY_TEST'),'Configuration leaked into saved session');
+   id('clearConfig').click();check(!changes.children.length,'Config not cleared');
+   open('overview');id('reset').click();id('fit').click();
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
