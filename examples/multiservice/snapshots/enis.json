@@ -1,0 +1,22 @@
+{
+  "NetworkInterfaces": [
+    {
+      "NetworkInterfaceId": "eni-44444444444444444",
+      "OwnerId": "123456789012",
+      "VpcId": "vpc-0123456789abcdef0",
+      "PrivateIpAddress": "10.42.0.10"
+    },
+    {
+      "NetworkInterfaceId": "eni-55555555555555555",
+      "OwnerId": "123456789012",
+      "VpcId": "vpc-0123456789abcdef0",
+      "PrivateIpAddress": "10.42.0.11"
+    },
+    {
+      "NetworkInterfaceId": "eni-66666666666666666",
+      "OwnerId": "123456789012",
+      "VpcId": "vpc-0123456789abcdef0",
+      "PrivateIpAddress": "10.42.0.12"
+    }
+  ]
+}

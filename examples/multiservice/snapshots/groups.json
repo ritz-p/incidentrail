@@ -1,0 +1,20 @@
+{
+  "TargetGroups": [
+    {
+      "TargetGroupArn": "arn:aws:elasticloadbalancing:us-west-2:123456789012:targetgroup/checkout/3333333333333333",
+      "TargetType": "ip",
+      "VpcId": "vpc-0123456789abcdef0",
+      "LoadBalancerArns": [
+        "arn:aws:elasticloadbalancing:us-west-2:123456789012:loadbalancer/app/checkout/1111111111111111"
+      ]
+    },
+    {
+      "TargetGroupArn": "arn:aws:elasticloadbalancing:us-west-2:123456789012:targetgroup/payments/4444444444444444",
+      "TargetType": "ip",
+      "VpcId": "vpc-0123456789abcdef0",
+      "LoadBalancerArns": [
+        "arn:aws:elasticloadbalancing:us-west-2:123456789012:loadbalancer/app/payments/2222222222222222"
+      ]
+    }
+  ]
+}

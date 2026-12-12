@@ -12,6 +12,7 @@ use std::{
     time::Instant,
 };
 
+mod inventory;
 mod sample;
 mod streaming;
 #[derive(Parser)]
@@ -22,6 +23,8 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Build private resource bindings from saved AWS CLI snapshots
+    Inventory(inventory::Args),
     /// Follow a local line-oriented log, printing masked JSON Lines
     Tail(streaming::Tail),
     /// Merge all selected events to a new UTC-sorted JSON Lines file using disk runs
@@ -335,6 +338,7 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
 }
 fn execute() -> Result<u8, String> {
     match Cli::parse().command{
+ Command::Inventory(a)=>inventory::run(a),
  Command::Sort(a)=>streaming::sort(a),
  Command::Tail(a)=>streaming::tail(a),
  Command::Analyze(a)=>run(a,"analyze"),
