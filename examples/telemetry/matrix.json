@@ -1,0 +1,25 @@
+{
+  "status": "success",
+  "data": {
+    "resultType": "matrix",
+    "result": [
+      {
+        "metric": {
+          "__name__": "connections",
+          "job": "checkout",
+          "env": "production"
+        },
+        "values": [
+          [
+            1797094800,
+            "80"
+          ],
+          [
+            1797094801,
+            "122"
+          ]
+        ]
+      }
+    ]
+  }
+}

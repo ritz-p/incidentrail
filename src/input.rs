@@ -3,6 +3,7 @@ mod edge;
 mod object;
 mod plain;
 mod tags;
+mod telemetry;
 mod time;
 pub use time::{timestamp, valid_zone};
 
@@ -12,6 +13,9 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader, Read};
 
 pub const FORMATS: &[&str] = &[
+    "otlp",
+    "prometheus",
+    "cloudwatch_metrics",
     "auto",
     "alb",
     "nlb",
@@ -135,7 +139,12 @@ fn detect(sample: &str, name: &str, setting: &str) -> (Detection, Encoding) {
         ("csv", if del.is_some() { 95 } else { 60 })
     } else if matches!(encoding, Encoding::JsonLines | Encoding::Document) {
         let signature = first_object.as_ref().and_then(object::signature);
-        if let Some(fmt) = signature {
+        if let Some(fmt) = first_object
+            .as_ref()
+            .and_then(telemetry::signature)
+            .or_else(|| telemetry::probe(sample))
+            .or(signature)
+        {
             (fmt, 99)
         } else if sample.contains("\"Records\"") && sample.contains("\"eventTime\"") {
             ("cloudtrail", 97)
@@ -233,6 +242,9 @@ impl Import<'_> {
                 return;
             }
         };
+        if telemetry::import(self, &root, line, format) {
+            return;
+        }
         if let Some(services) = root["services"].as_array() {
             let mut ordinal = 0;
             for service in services {
