@@ -22,10 +22,11 @@ fn known(s: &str) -> bool {
 // Never merge request IDs with trace IDs from a different namespace.
 pub fn links(events: &[Event], cfg: &AnalysisConfig) -> (Vec<Value>, bool) {
     let mut index = HashMap::new();
-    let mut service_changes: HashMap<&str, &Event> = HashMap::new();
+    let mut service_changes: HashMap<_, &Event> = HashMap::new();
     let mut links = Vec::new();
     let mut previous: Option<&Event> = None;
     for e in events {
+        let scope = super::traces::scope(e);
         let mut linked = Vec::new();
         let mut add = |a: &Event, kind: &str, reason: &str| {
             if linked.contains(&a.id) || e.id == a.id {
@@ -43,15 +44,15 @@ pub fn links(events: &[Event], cfg: &AnalysisConfig) -> (Vec<Value>, bool) {
             ("task_id", &e.task_id),
             ("container_id", &e.container_id),
         ] {
-            if known(key) {
-                if let Some(a) = index.insert((label, key), e) {
+            if super::traces::valid_id(key) {
+                if let Some(a) = index.insert((label, key, scope), e) {
                     add(a, "confirmed", label);
                 }
             }
         }
         if known(&e.resource) {
             let key = e.resource.as_str();
-            if let Some(a) = index.insert(("resource", key), e) {
+            if let Some(a) = index.insert(("resource", key, scope), e) {
                 if key.starts_with("arn:") || key.starts_with("ARN_") {
                     add(a, "confirmed", "resource ARN");
                 } else if (a.service.as_str(), &a.account, &a.region)
@@ -69,18 +70,19 @@ pub fn links(events: &[Event], cfg: &AnalysisConfig) -> (Vec<Value>, bool) {
         }
         if known(&e.service) {
             if is_error(e) {
-                if let Some(a) = service_changes.get(e.service.as_str()) {
+                if let Some(a) = service_changes.get(&(e.service.as_str(), scope)) {
                     if close(a, e, cfg) {
                         add(a, "inferred", "change then error on same service");
                     }
                 }
             }
             if is_change(e) {
-                service_changes.insert(e.service.as_str(), e);
+                service_changes.insert((e.service.as_str(), scope), e);
             }
         }
         if let Some(a) = previous {
-            if a.service != e.service
+            if super::traces::scope(a) == scope
+                && a.service != e.service
                 && (is_change(a) || is_change(e) || is_error(a) || is_error(e))
                 && close(a, e, cfg)
             {

@@ -114,6 +114,20 @@ $probe = @'
   for(const key of ['analysis','diagnostics','overview']){
    document.querySelector('[data-tab="'+key+'"]').click();check(!id(key).hidden,'Missing tab');
   }
+  document.querySelector('[data-tab="traces"]').click();
+  check(!id('traces').hidden,'Missing traces');
+  if(stats.traces.length){
+   const group=stats.traces[0];
+   change('traceType',group.field);
+   id('traceSearch').value=group.id;id('traceSearch').dispatchEvent(new Event('input'));
+   document.querySelector('#traces .trace-entry').click();
+   const firstLink=document.querySelector('#traces .trace-path button');
+   check(firstLink.textContent==='#'+group.ids[0],'Bad trace membership');
+   firstLink.click();
+   check(id('detail').open && active.id===group.ids[0],'Trace evidence missing');
+   id('close').click();
+  }
+  document.querySelector('[data-tab="overview"]').click();
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
