@@ -298,6 +298,8 @@ pub(super) fn from_value(v: &Value, parent: &Value, format: &str) -> Result<Even
         ]),
         trace_id: trace_id(&get(&[
             "trace_id",
+            "dd.trace_id",
+            "/attributes/dd.trace_id",
             "traceId",
             "traceID",
             "/record/tracing/value",
@@ -314,6 +316,10 @@ pub(super) fn from_value(v: &Value, parent: &Value, format: &str) -> Result<Even
         metadata: v.get("metadata").cloned().unwrap_or_default(),
         ..Default::default()
     };
+    if let Some(app) = &inner {
+        super::tags::extract(&mut event, app);
+    }
+    super::tags::extract(&mut event, v);
     if format == "apigateway" {
         event.original = field(v, &["requestTimeEpoch", "requestTime"]);
         event.resource = field(v, &["apiId"]);

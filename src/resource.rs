@@ -61,6 +61,7 @@ impl Catalog {
     pub fn assign(&mut self, e: &mut Event) {
         for r in &mut e.resources {
             let identity = vec![
+                e.tags.get("env").cloned().unwrap_or_default(),
                 e.account.clone(),
                 e.region.clone(),
                 r.kind.clone(),
