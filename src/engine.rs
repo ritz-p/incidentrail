@@ -19,12 +19,16 @@ pub struct Config {
     pub input_timezone: String,
     pub mask: Vec<String>,
     pub files: Vec<FileRule>,
+    pub resources: Vec<crate::bindings::Binding>,
     pub rules: Vec<Rule>,
     pub analysis: AnalysisConfig,
 }
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct FileRule {
+    pub env: String,
+    pub account: String,
+    pub region: String,
     pub suffix: String,
     pub format: String,
     pub timezone: String,
@@ -107,6 +111,7 @@ pub struct Engine {
     patterns: Vec<Regex>,
     remaining: usize,
     catalog: crate::resource::Catalog,
+    inventory: crate::bindings::Inventory,
 }
 impl Engine {
     pub fn new(
@@ -116,6 +121,7 @@ impl Engine {
         private: bool,
     ) -> Result<Self, String> {
         cfg.analysis.validate()?;
+        let inventory = crate::bindings::Inventory::new(std::mem::take(&mut cfg.resources))?;
         if cfg.timezone.is_empty() {
             cfg.timezone = "UTC".into()
         }
@@ -171,6 +177,7 @@ impl Engine {
             report,
             remaining: 64 * 1024 * 1024,
             catalog: Default::default(),
+            inventory,
         })
     }
     pub fn ingest(&mut self, reader: impl Read, name: &str, forced: &str) -> Result<(), String> {
@@ -178,7 +185,8 @@ impl Engine {
             timezone: self.cfg.input_timezone.clone(),
             ..Default::default()
         };
-        if let Some(f) = self.cfg.files.iter().find(|f| name.ends_with(&f.suffix)) {
+        let file_rule = self.cfg.files.iter().find(|f| name.ends_with(&f.suffix));
+        if let Some(f) = file_rule {
             if !f.timezone.is_empty() {
                 opt.timezone = f.timezone.clone()
             }
@@ -247,7 +255,25 @@ impl Engine {
                 }
             }
             analysis::classify(&mut e);
+            if let Some(f) = file_rule {
+                if e.account.is_empty() {
+                    e.account = f.account.clone()
+                }
+                if e.region.is_empty() {
+                    e.region = f.region.clone()
+                }
+                for (key, value) in [
+                    ("env", &f.env),
+                    ("account", &e.account),
+                    ("region", &e.region),
+                ] {
+                    if !value.is_empty() {
+                        e.tags.entry(key.into()).or_insert_with(|| value.clone());
+                    }
+                }
+            }
             e.collect_refs();
+            self.inventory.enrich(&mut e);
             if !self.filter.keep(&e) {
                 return;
             }

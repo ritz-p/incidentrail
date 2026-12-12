@@ -346,10 +346,33 @@ fn one(path: &Path, i: usize) -> io::Result<()> {
     fs::write(logs.join("manual.csv"), manual)?;
     expected.sort_by_key(|x| x[0].as_str().unwrap().parse::<DateTime<Utc>>().unwrap());
     fs::write(path.join("expected.json"),json!({"scenario":i,"title":title,"system":format!("ALB → checkout → {svc}"),"cause":cause,"expected_anomaly":"5xx and latency increase, 17:00–17:05:30 UTC","avoid":if i==20{"Do not blame the coincident deployment"}else{"Do not identify a cause solely by proximity"},"requests":requests,"failed":failed,"success":requests-failed,"error_rate":100.*failed as f64/requests as f64,"timeline":expected}).to_string())?;
+    let mut mappings = String::new();
+    if i == 1 {
+        for suffix in ["ecs.json", "cloudwatch.json", "events.jsonl", "alb.log"] {
+            mappings.push_str(&format!("\n[[files]]\nsuffix = \"{suffix}\"\nenv = \"production\"\naccount = \"123456789012\"\nregion = \"ap-northeast-1\"\n"));
+        }
+        for (ip, task, version) in [("10.0.0.42", "t2", "v2"), ("10.0.0.44", "t1", "v1")] {
+            mappings.push_str(&format!(
+                r#"
+[[resources]]
+ip = "{ip}"
+port = 8080
+id = "{task}"
+type = "ecs_task"
+name = "checkout"
+version = "{version}"
+account = "123456789012"
+region = "ap-northeast-1"
+valid_from = "2026-12-12T16:54:00Z"
+valid_to = "2026-12-12T17:11:00Z"
+"#
+            ));
+        }
+    }
     fs::write(
         path.join("report.toml"),
         format!(
-            "title = \"{title}\"\nsummary = \"架空の障害演習 {i:02}  ·  注文 API のエラーと復旧状況\"\ntimezone = \"Asia/Tokyo\"\n[analysis]\nperiod_requests = 250000\nmin_requests = 2\n"
+            "title = \"{title}\"\nsummary = \"架空の障害演習 {i:02}  ·  注文 API のエラーと復旧状況\"\ntimezone = \"Asia/Tokyo\"\n[analysis]\nperiod_requests = 250000\nmin_requests = 2\n{mappings}"
         ),
     )
 }

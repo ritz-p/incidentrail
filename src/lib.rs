@@ -26,6 +26,7 @@ pub struct Event {
     pub service: String,
     pub resource: String,
     pub resources: Vec<ResourceRef>,
+    pub binding_status: String,
     pub tags: std::collections::BTreeMap<String, String>,
     pub resource_type: String,
     pub region: String,
@@ -65,6 +66,7 @@ pub struct InputOptions {
     pub offset_ms: i64,
 }
 pub mod analysis;
+pub mod bindings;
 pub mod engine;
 pub mod export;
 pub mod input;
