@@ -1,0 +1,17 @@
+{
+  "MetricDataResults": [
+    {
+      "Id": "m1",
+      "Label": "ActiveConnectionCount",
+      "Timestamps": [
+        "2026-12-12T17:00:00Z",
+        "2026-12-12T17:00:30Z"
+      ],
+      "Values": [
+        5,
+        80
+      ],
+      "StatusCode": "Complete"
+    }
+  ]
+}

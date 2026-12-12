@@ -184,6 +184,24 @@ $probe = @'
    check(id('topoBody').hidden&&!id('topoMap').children.length,'Diagram not cleared');
    document.querySelector('[data-tab="overview"]').click();
   }
+    {
+   const sample={service:'shop',format:'prometheus',kind:'metric',ms:100000,tags:{env:'test'},metadata:{metric:'cpu',value:0,unit:'%',labels:{host:'alpha',tier:'web'}}};
+   const point={...sample,ms:120000,metadata:{...sample.metadata,value:12,labels:{tier:'web',host:'alpha'}}};
+   const series=telemetry.collect([sample,point,{...sample,region:'east'},{...sample,metadata:{...sample.metadata,unit:'s'}},{...sample,ms:null}]);
+   check(series.length===3&&series[0].points.length===2,'Metric labels, unit, scope or zero lost');
+   const log={...sample,kind:'log',ms:40000},span={...log,kind:'span',ms:160000};
+   check(telemetry.neighbors([sample,span,log,{...log,ms:39999},{...span,tags:{env:'dev'}}],sample).map(x=>x.kind).join()==='log,span','Metric context escaped scope or time window');
+   document.querySelector('[data-tab="telemetry"]').click();
+   check(!id('telemetry').hidden&&document.documentElement.scrollWidth<=innerWidth+1,'Metric tab overflow');
+   if(id('metricSeries').options.length){
+    check(id('metricPlot').width>0,'Metric plot missing');
+    const point=telemetry.collect(events)[0].points[0];
+    id('metricWindow').click();
+    check(!id('overview').hidden&&visible.includes(point)&&end-start<=120000,'Metric window navigation failed');
+    id('fit').click();
+   }
+   document.querySelector('[data-tab="overview"]').click();
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);

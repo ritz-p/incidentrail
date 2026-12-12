@@ -131,6 +131,7 @@ fn service_name(format: &str) -> &str {
 
 pub(super) fn normalize(event: &mut Event, options: &InputOptions) {
     let unit = match event.format.as_str() {
+        "otlp_metric" | "otlp_log" | "otlp_span" => Some(9),
         "cloudwatch" | "apigateway" => Some(3),
         "journal" => Some(6),
         _ => None,
@@ -322,6 +323,12 @@ pub(super) fn from_value(v: &Value, parent: &Value, format: &str) -> Result<Even
         super::tags::extract(&mut event, app);
     }
     super::tags::extract(&mut event, v);
+    for key in ["peer_service", "parent_span_id"] {
+        let value = get(&[key]);
+        if !value.is_empty() && (event.metadata.is_null() || event.metadata.is_object()) {
+            event.metadata[key] = Value::String(value);
+        }
+    }
     if format == "apigateway" {
         event.original = field(v, &["requestTimeEpoch", "requestTime"]);
         event.resource = field(v, &["apiId"]);
