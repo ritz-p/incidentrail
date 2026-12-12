@@ -209,6 +209,26 @@ impl Engine {
         })
     }
     pub fn ingest(&mut self, reader: impl Read, name: &str, forced: &str) -> Result<(), String> {
+        self.ingest_to(reader, name, forced, None)
+    }
+    /// Deliver every selected, redacted observation without growing the detail vector.
+    pub fn stream(
+        &mut self,
+        reader: impl Read,
+        name: &str,
+        forced: &str,
+        mut sink: impl FnMut(Event) -> Result<(), String>,
+    ) -> Result<(), String> {
+        self.ingest_to(reader, name, forced, Some(&mut sink))
+    }
+    fn ingest_to(
+        &mut self,
+        reader: impl Read,
+        name: &str,
+        forced: &str,
+        mut sink: Option<&mut dyn FnMut(Event) -> Result<(), String>>,
+    ) -> Result<(), String> {
+        let mut failure = None;
         let mut opt = InputOptions {
             timezone: self.cfg.input_timezone.clone(),
             ..Default::default()
@@ -246,6 +266,9 @@ impl Engine {
             ..Default::default()
         };
         let detection = input::read(reader, name, &opt, |item| {
+            if failure.is_some() {
+                return;
+            }
             let mut e = match item {
                 Err(mut err) => {
                     file.failed += 1;
@@ -318,21 +341,29 @@ impl Engine {
                 r.observed_failures += u64::from(s >= 400)
             }
             let cost = e.raw.len().saturating_mul(3) + 1024;
-            if r.truncated || r.events.len() >= self.max || cost > self.remaining {
+            if sink.is_none()
+                && (r.truncated || r.events.len() >= self.max || cost > self.remaining)
+            {
                 r.truncated = true;
                 return;
             }
-            self.remaining -= cost;
+            if sink.is_none() {
+                self.remaining -= cost;
+            }
             self.catalog.assign(&mut e);
             if let Some(m) = self.mask.as_mut() {
                 m.event(&mut e)
             }
-            r.events.push(e)
+            if let Some(out) = sink.as_mut() {
+                failure = out(e).err()
+            } else {
+                r.events.push(e)
+            }
         });
         file.format = detection.format;
         file.confidence = detection.confidence;
         r.files.push(file);
-        Ok(())
+        failure.map_or(Ok(()), Err)
     }
     pub fn finish(mut self, dedup: bool, profile: bool) -> Report {
         let r = &mut self.report;
