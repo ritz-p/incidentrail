@@ -63,6 +63,13 @@ fn alb(s: &str) -> Result<Event, &'static str> {
         metadata: serde_json::json!({"target":tokens[4],"target_status":tokens[9]}),
         ..Default::default()
     };
+    event.reference("target", tokens[4], "destination", "observed");
+    if let Some(group) = tokens.get(16).filter(|s| s.starts_with("arn:")) {
+        event.reference("target_group", group, "route", "observed");
+        let mut parts = group.split(':').skip(3);
+        event.region = parts.next().unwrap_or_default().into();
+        event.account = parts.next().unwrap_or_default().into();
+    }
     if let Some(trace) = tokens.get(17).filter(|t| **t != "-") {
         event.trace_id = trace_id(trace)
     }

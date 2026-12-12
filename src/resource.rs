@@ -59,11 +59,23 @@ impl Event {
 pub(crate) struct Catalog(HashMap<Vec<String>, String>);
 impl Catalog {
     pub fn assign(&mut self, e: &mut Event) {
+        let group = e
+            .resources
+            .iter()
+            .find(|r| r.kind == "target_group")
+            .map(|r| &r.id)
+            .unwrap_or(&e.resource)
+            .clone();
         for r in &mut e.resources {
             let identity = vec![
                 e.tags.get("env").cloned().unwrap_or_default(),
                 e.account.clone(),
                 e.region.clone(),
+                match r.kind.as_str() {
+                    "target" => group.clone(),
+                    "ecs_service" => e.tags.get("cluster").cloned().unwrap_or_default(),
+                    _ => String::new(),
+                },
                 r.kind.clone(),
                 r.id.clone(),
             ];

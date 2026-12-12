@@ -47,7 +47,9 @@ pub(super) fn signature(v: &Value) -> Option<&'static str> {
         || has("EventName") && has("EventTime")
     {
         Some("cloudtrail")
-    } else if has("services") || has("createdAt") && (has("id") && has("message") || has("events"))
+    } else if has("services")
+        || v["detail-type"] == "ECS Task State Change"
+        || has("createdAt") && (has("id") && has("message") || has("events"))
     {
         Some("ecs")
     } else if has("logEvents") || has("logStreamName") || has("ingestionTime") {
@@ -366,6 +368,49 @@ pub(super) fn from_value(v: &Value, parent: &Value, format: &str) -> Result<Even
         event.resource_type = "AWS::ECS::Service".into();
     }
     if format == "ecs" {
+        let detail = &v["detail"];
+        if v["detail-type"] == "ECS Task State Change" {
+            event.resource = field(detail, &["group"])
+                .trim_start_matches("service:")
+                .to_string();
+            event.task_id = field(detail, &["taskArn"]);
+            let state = field(detail, &["lastStatus"]);
+            event.message = format!("{} {}", state, field(detail, &["stoppedReason"]))
+                .trim()
+                .to_string();
+            event.kind = match state.as_str() {
+                "RUNNING" => "resource_start",
+                "STOPPED" => "resource_stop",
+                _ => "other",
+            }
+            .into();
+            event.reference(
+                "task_definition",
+                &field(detail, &["taskDefinitionArn"]),
+                "definition",
+                "observed",
+            );
+            if let Some(containers) = detail["containers"].as_array() {
+                for c in containers {
+                    event.reference(
+                        "container",
+                        &field(c, &["containerArn", "runtimeId"]),
+                        "container",
+                        "observed",
+                    );
+                }
+            }
+        }
+        let cluster = field(detail, &["clusterArn"]);
+        let cluster = if cluster.is_empty() {
+            field(parent, &["clusterArn"])
+        } else {
+            cluster
+        };
+        if !cluster.is_empty() {
+            event.tags.insert("cluster".into(), cluster.clone());
+            event.reference("ecs_cluster", &cluster, "cluster", "observed");
+        }
         // ECS service events often carry the task and deployment only in parentheses.
         let tag = |prefix: &str| {
             event
@@ -379,6 +424,9 @@ pub(super) fn from_value(v: &Value, parent: &Value, format: &str) -> Result<Even
         }
         if event.deployment_id.is_empty() {
             event.deployment_id = tag("(deployment ").into();
+        }
+        if event.resource.is_empty() {
+            event.resource = tag("(service ").into();
         }
     }
     if event.message.is_empty() {
