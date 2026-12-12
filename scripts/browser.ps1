@@ -59,7 +59,8 @@ $probe = @'
   query('@http.status_code:>=500 -@duration:>500');
   check(visible.length===events.filter(e=>e.status>=500&&!(e.latency_ms>500)).length,'Numeric query mismatch');
   const toy={tags:{env:'prod',service:'checkout api',version:'a'},resources:[{kind:'alb',id:'front'}],status:503};
-  check(compileSearch('env:prod service:"checkout api" alb:front status:error')(toy),'Combined query failed');
+  check(compileSearch('env:prod service:"checkout api" resource:front status:error')(toy),'Combined query failed');
+  if(resourceKinds.has('alb'))check(compileSearch('alb:front')(toy),'Typed resource query failed');
   check(!compileSearch('-version:a')(toy)&&!compileSearch('@duration:<=1')(toy),'Negation or missing value failed');
   query('@duration:>broken');
   check(!visible.length&&id('queryError').textContent,'Malformed numeric query ignored');

@@ -30,6 +30,19 @@ cargo build --release --locked
 [レポート](docs/dashboard.md)の各イベントから、[同一トレース](docs/traces.md)に含まれる ALB とアプリのログや、[デプロイ前後の失敗率](docs/versions.md)を確認できます。「構成図」では [planorama のサンプル](examples/planorama-sample.svg)を開き、手動でリソースを割り当てられます。読み込んだ構成図の名前は画面上で匿名化されません。
 
 
+## 2 サービスをまたぐ注文の調査
+
+```sh
+incidentrail inventory examples/multiservice/inventory.toml -o private.toml
+incidentrail analyze examples/multiservice/events --config private.toml --format html,postmortem -o orders
+incidentrail analyze examples/telemetry -o signals.html
+```
+
+[演習データ](examples/multiservice/README.md)には注文 6 件を 4 か所から観測したログが含まれます。`orders.html` の「原因調査」で依存関係、異常の順序、過去との比較、類似エラー、調査候補を確認し、`orders.postmortem.md` の根拠番号から元のイベントをたどれます。[対応表](docs/inventory.md)の出力には実際の識別子が含まれるため、共有範囲に注意してください。
+
+- [時系列指標と OpenTelemetry](docs/telemetry.md) · [原因調査](docs/investigation.md) · [障害振り返り](docs/postmortem.md)
+- [保存した検索、周辺ログ、設定差分、調査セッション](docs/workspace.md)
+- [ログ追尾と外部ソート](docs/streaming.md) · [独自形式と匿名化](docs/controls.md) · [Docker と各 OS の配布物](docs/distribution.md)
 ## ソースからビルド
 
 rustup とリンカーを用意します。Windows の MSVC は Visual Studio Build Tools の C++ デスクトップ開発と Windows SDK が必要です。[GNU 版の手順](docs/cli.md)も用意しています。Linux は GCC 等、macOS は Xcode Command Line Tools が必要です。Rust 1.98.1 を指定しています。依存の初回取得時は通信が必要です。取得済みなら Cargo に `--offline` を追加できます。
@@ -47,6 +60,6 @@ cargo run --release --locked -- analyze example-data/logs --config example-data/
 - ALB、CloudTrail、CloudWatch Logs、ECS、汎用 JSON、JSONL、CSV、時刻付きテキスト、手動記録と gzip に対応します。取得方法と追加形式の範囲は[形式一覧](docs/formats.md)を確認してください。
 - 既定で匿名化します。固有名詞、未知の秘密情報や手入力した注釈が残る場合があります。共有前に HTML の埋め込みデータも確認してください。
 - 詳細保持は既定で選択した入力の先頭 25,000 件までで、別途サイズ制限があります。全件の件数と、保持範囲に基づく時系列・統計・相関・SLO を区別してください。複数障害は単一期間にまとまる場合があります。
-- 現段階は開発中の v0.1.0 と次期機能の一部です。ブラウザでのログ直接解析、外部ソートは未実装です。
+- 現段階は開発中の v0.1.0 と次期機能の一部です。ブラウザでのログ直接解析は未実装です。
 
 [設計](docs/architecture.md) · [集計式](docs/analysis.md) · [性能実測](docs/performance.md) · [競合比較](docs/comparison.md) · [開発ガイド](CONTRIBUTING.md) · [planorama 連携](docs/planorama.md) · [進捗](PROGRESS.md) · [MIT ライセンス](LICENSE)

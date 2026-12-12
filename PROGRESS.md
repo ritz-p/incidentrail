@@ -1,6 +1,12 @@
 # incidentrail
 2026-12-13 設計開始。競合の公開 README、GitHub 名称検索、cargo search、AWS 公式の ALB、CloudTrail、CloudWatch Logs、ECS 形式を確認。docs/architecture.md に設計図を保存。優先は v0.1.0。
 
+## 2026-12-13 調査・データ取り込み・配布（Issue #22〜#42）
+
+- [調査手順](README.ja.md)に 2 サービスの演習、時系列データ、原因調査、調査ノート、ポストモーテム、ストリーム処理、独自形式、配布の各ガイドを掲載しました。
+- Windows x64 GNU で fmt、Clippy、ビルド、通常テスト 61 件、文書テスト 1 件、Wasm ライブラリ check を実行。リリース構成の 10 万行テストは 0.75 秒、stages の 25,000 行で関連付け込み統計は 128 ms（各 1 回）。sort は 2,000 行ごとの分割で 10 万行を出力しました。識別子辞書はデータの種類数に応じて増えます。
+- 20 シナリオの再生成と Windows Edge の表示・操作検証、2 サービス演習の 26 件・12 転送・3 タスク・6 トレースを検証。01 の SHA-256 は `CDA46BCE985CD0D9A63FCCA8AE91E9721A658A0CE94122E9C9E32DB393877814`。非 root の Docker コンテナでネットワークを無効化し、時系列のサンプル 8 件を検証しました。
+- 実環境での精度は未評価です。原因候補のスコアは確率ではありません。署名やパッケージレジストリへの公開は含みません。リリースはタグ作成時の下書きまでです。
 ## 2026-12-13 リソース別の調査機能（Issue #1〜#10）
 
 - [リソースと対応表](docs/resources.md)、[属性検索とレーン](docs/dashboard.md)、[トレース](docs/traces.md)、[デプロイ前後の比較](docs/versions.md)、[planorama の構成図](docs/planorama.md)を追加。構成図は利用者が選んだ SVG の情報から再描画します。planorama 本体への変更はありません。
