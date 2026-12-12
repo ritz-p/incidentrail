@@ -55,6 +55,27 @@ $probe = @'
    id('reset').click();
   }
   check(visible.length===events.length,'Reset failed');
+  const query=text=>{id('search').value=text;filter()};
+  query('@http.status_code:>=500 -@duration:>500');
+  check(visible.length===events.filter(e=>e.status>=500&&!(e.latency_ms>500)).length,'Numeric query mismatch');
+  const toy={tags:{env:'prod',service:'checkout api',version:'a'},resources:[{kind:'alb',id:'front'}],status:503};
+  check(compileSearch('env:prod service:"checkout api" alb:front status:error')(toy),'Combined query failed');
+  check(!compileSearch('-version:a')(toy)&&!compileSearch('@duration:<=1')(toy),'Negation or missing value failed');
+  query('@duration:>broken');
+  check(!visible.length&&id('queryError').textContent,'Malformed numeric query ignored');
+  id('reset').click();id('facets').click();
+  const facet=document.querySelector('#facetGrid .choices label');
+  if(facet){
+   const key=facet.parentNode.parentNode.dataset.key,v=facet.title;
+   const expected=events.filter(e=>attribute(e,key).includes(v));
+   check(facet.lastChild.textContent===num(expected.length),'Facet count mismatch');
+   facet.querySelector('input').click();
+   check(visible.length===expected.length&&visible.every((e,i)=>e===expected[i]),'Facet filtering failed');
+   id('activeFacets').firstChild.click();
+   check(visible.length===events.length,'Could not remove facet');
+  }
+  check(document.documentElement.scrollWidth<=innerWidth+1,'Facets overflow');
+  id('facets').click();
   time('detail_ms',()=>document.querySelector('#rows button.event').click());
   check(id('detail').open&&id('raw').textContent===events[0].raw,'Detail mismatch');
   id('annotation').value='synthetic note';
