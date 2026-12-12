@@ -1,5 +1,7 @@
 # Resource investigation
 
+`stats.resource_stats` groups retained observations by resource key. HTTP error rate uses 4xx and 5xx over all HTTP observations. P95 uses nearest rank on available duration measurements. At least `analysis.min_requests` samples per metric are required for a decision. Rate ≥ `error_threshold_pct` or P95 > `latency_limit_ms` flags a candidate. Rows include reason codes and up to three example event IDs. `unknown` indicates insufficient samples, `observed` means no tested threshold was exceeded. Neither state proves health. One event can be associated with a load balancer, group, target and task. Never sum across rows to derive total traffic or infer the root cause.
+
 ## 対応表
 
 `sample` のシナリオ 01 は架空の対応表を report.toml に含みます。`analyze sample/logs --config sample/report.toml` で利用できます。次の例の期間は補正後 UTC で開始を含み終了を含みません。
