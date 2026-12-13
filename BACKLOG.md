@@ -10,8 +10,8 @@
 
 - Extend the external sort command with a multi-resolution time index for interactive reports. Current limits keep a prefix of input records. A large first file can consume the detail allowance before other files. Detailed statistics then cover only that prefix. Preserve masked aggregate data for every time bin and cap per-key memory.
 - Measure parallel per-file parsing vs a single worker. Intern recurring strings, preserve deterministic global IDs, page events on demand and separate browser summaries from shard files. Add compressed-bomb and high-cardinality stress tests.
-- Expand dedicated adapters for CodeDeploy, GitHub Actions, Datadog, Kubernetes and additional Lambda exports. Today these may require conversion to generic JSONL. Add YAML and configurable Markdown templates. Annotations are sidecars, not edits to source evidence.
-- Add more explicit drift models, scoped SLO selectors, evidence-led incident separation and tuned false-positive tests. Twenty demo stories share a synthetic checkout workload and some common log patterns. Real provider behavior and deployment rollback causality are not verified.
+- Expand dedicated adapters for CodeDeploy, GitHub Actions, Datadog, Kubernetes and additional Lambda exports. See docs/changes.md and docs/platform.md for the currently supported subsets. Add YAML and configurable Markdown templates. Annotations are sidecars, not edits to source evidence.
+- Add more explicit drift models, scoped SLO selectors, evaluation of incident grouping and tuned false-positive tests. Twenty demo stories share a synthetic checkout workload and some common log patterns. Real provider behavior and deployment rollback causality are not verified.
 - Extend configurable key and pattern masking to encoded payloads. Add an interactive review queue. The current redaction and review rules can miss sensitive text or replace legitimate text.
 
 ## 0.3 · browser and topology
@@ -21,4 +21,4 @@
 
 ## 0.4 and later
 
-Investigate Google Cloud, Azure, Alertmanager, Grafana, Slack, a public parser API, change-point detection, comparison of independent incidents and multi-incident measures.
+Investigate Google Cloud, Azure, Alertmanager, Grafana, Slack, a public parser API, seasonal change-point models, comparison of independent incidents and multi-incident measures.

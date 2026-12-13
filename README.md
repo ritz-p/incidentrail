@@ -41,6 +41,20 @@ Open `orders.html` and use Investigation to compare failure windows, error templ
 - [Metrics and OpenTelemetry](docs/telemetry.md) · [Cause investigation](docs/investigation.md) · [Postmortem](docs/postmortem.md)
 - [Saved searches, log context, config diffs and sessions](docs/workspace.md)
 - [Live tail and external sorting](docs/streaming.md) · [Custom parsers and redaction](docs/controls.md) · [Docker and native packages](docs/distribution.md)
+
+## Investigate a failing deployment
+
+In the order example, open **Diagnosis** to compare the payments canary (2 failures in 2 observations) with the stable version (0 in 4). Check the sample size and follow the evidence before attributing the failures to a task. Use **Flows** to inspect each request and compare latency distributions on the dashboard.
+
+- [Resource attribution and evidence quality](docs/diagnosis.md) · [Account and region boundaries](docs/scopes.md)
+- [Service map, waterfall and replay](docs/flows.md) · [Custom dashboards](docs/boards.md)
+- [Platform events](docs/platform.md) · [Changes from Terraform and GitHub Actions](docs/changes.md) · [Optional AWS collection](docs/collect.md)
+
+```sh
+incidentrail analyze examples/multiservice/events --config private.toml --language en --format html,pdf -o orders-en
+```
+
+[PDF export](docs/reports.md) requires a local Chrome, Chromium or Edge installation. Japanese is the default. You can switch languages in the HTML report.
 ## Build from source
 
 Install rustup and a native linker. On Windows use Visual Studio Build Tools with Desktop development with C++ and a Windows SDK, or the [GNU alternative](docs/cli.md). Linux needs a C linker such as GCC, macOS needs the Xcode command line tools. The toolchain file pins Rust 1.98.1. The initial toolchain and dependency download requires network access. Once cached, add `--offline` to Cargo. Normal analysis and viewing do not need a network connection, credentials, hosted services, a database or a model.
@@ -56,7 +70,7 @@ cargo run --release --locked -- analyze example-data/logs --config example-data/
 ## Scope
 
 - Read ALB, CloudTrail, CloudWatch Logs, ECS, CSV, JSON/JSONL, timestamped text and manual events, including gzip. See [formats](docs/formats.md) for additional subsets. No automatic cloud collection.
-- Write standalone HTML, Markdown in Japanese, JSON, CSV or SVG. Review inferred incident times, changes, correlation evidence, anomaly flags and SLO assumptions. Multiple simultaneous incidents can share one estimate.
+- Write HTML, Markdown and PDF in Japanese or English, or export JSON, CSV and SVG. Review inferred incident times, changes, correlation evidence, anomaly flags and SLO assumptions. Multiple simultaneous incidents can share one estimate.
 - Masking defaults on. Inspect each output before sharing. Text, identifiers, notes and uncommon secrets may remain. `--no-mask` is for private review only.
 - Default detail retention is the first 25,000 selected events in input order, subject to an additional size limit. The scan continues for overall counts. Time series, percentiles, correlations and SLOs describe retained records. Narrow the input or time window when the report is partial.
 - This 0.1.0 development build includes selected 0.2 features. Browser log ingestion and complete multi-cloud coverage are future work. No public release has been made.

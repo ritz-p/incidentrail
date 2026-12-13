@@ -37,6 +37,11 @@ incidentrail timeline logs --errors --service ALB --search checkout
 incidentrail summary logs --dedup --max-events 10000
 ```
 
+## 調査と出力
+
+- `--env`、`--region`、`--account` で[調査範囲](scopes.md)を絞れます。[障害診断](diagnosis.md)の母集団も変わります。
+- `--language ja`（既定）または `--language en` で出力言語を選択します。`--format html,pdf` で HTML と PDF を同時に保存できます。必要なブラウザーと出力範囲は[日英のレポート](reports.md)を参照してください。
+- [collect](collect.md) は AWS の収集計画を表示します。`--execute` 指定時に AWS CLI v2 で取得します。収集したファイルは未マスクです。
 ## フラグの意味
 
 - 入力は複数指定可能。ディレクトリは常に再帰走査しファイルパス順。子のシンボリックリンクは辿りません。入力の `-` は標準入力です。ログ以外のファイルを同じディレクトリに置かないでください。

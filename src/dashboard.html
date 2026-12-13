@@ -184,6 +184,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 #topoRelated{gap:5px;max-height:90px;overflow:auto}
 #topoBody .hint{margin-top:14px}
 @media(max-width:800px){#topoLayout{grid-template-columns:minmax(0,1fr)}#topoScroll{max-height:340px}}
+/*__PRINT_STYLE__*/
 </style>
 </head>
 <body>
@@ -195,6 +196,7 @@ textarea{resize:vertical;display:block;width:100%;margin:8px 0}
 <select id="zone" data-label="タイムゾーン|Time zone"></select>
 <select id="precision" data-label="時刻精度|Time precision"><option value="0" data-t="秒|Sec"></option><option value="3">ms</option><option value="6">μs</option><option value="9">ns</option></select>
 <select id="language" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select>
+<button id="savePdf" data-label="印刷 / PDF に保存|Print / Save PDF"><i data-icon="file"></i>PDF</button>
 <button class="icon" id="theme" data-label="テーマ切替|Toggle theme"><i data-icon="sun"></i></button>
 </div></div></header>
 <main>
@@ -1229,7 +1231,9 @@ document.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{
 window.addEventListener("resize",draw);
 /*__TOPOLOGY__*/
 /*__WORKSPACE__*/
+$("language").value="__INITIAL_LANGUAGE__";
 translate();filter();
+/*__PAPER__*/
 </script>
 </body>
 </html>
