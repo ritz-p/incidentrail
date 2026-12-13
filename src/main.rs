@@ -12,6 +12,7 @@ use std::{
     time::Instant,
 };
 
+mod collect_aws;
 mod inventory;
 mod sample;
 mod streaming;
@@ -23,6 +24,8 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Plan or explicitly execute a read-only CloudWatch Logs or CloudTrail export
+    Collect(collect_aws::Args),
     /// Build private resource bindings from saved AWS CLI snapshots
     Inventory(inventory::Args),
     /// Follow a local line-oriented log, printing masked JSON Lines
@@ -342,6 +345,7 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
 }
 fn execute() -> Result<u8, String> {
     match Cli::parse().command{
+ Command::Collect(a)=>collect_aws::run(a),
  Command::Inventory(a)=>inventory::run(a),
  Command::Sort(a)=>streaming::sort(a),
  Command::Tail(a)=>streaming::tail(a),
