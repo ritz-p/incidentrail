@@ -295,6 +295,31 @@ $probe = @'
    check(id('scopes').querySelectorAll('article').length===1,'Scope selection failed');
    document.querySelector('[data-tab="overview"]').click();
   }
+  document.querySelector('[data-tab="diagnosis"]').click();
+  check(!id('diagnosis').hidden,'Missing diagnosis');
+  for(const section of ['origins','blast','requests','signals','incidents','gaps','offsets','coverage']){
+   document.querySelector('[data-diagnosis="'+section+'"]').click();
+   const selected=document.querySelector('#diagnosis [aria-pressed="true"]');
+   check(selected.dataset.diagnosis===section,'Diagnosis selection mismatch');
+   const s=stats.diagnosis.areas[0];
+   if(!s)continue;
+   const counts={requests:s.requests.requests,coverage:7,incidents:s.incidents.items.length,
+    gaps:s.gaps.length,offsets:s.offsets.length,signals:s.signals.length};
+   if(counts[section])check(document.querySelector('#diagnosis article'),'Missing '+section);
+   const link=document.querySelector('#diagnosis .dx-links button');
+   if(link){
+    const eventId=Number(link.textContent.slice(1));
+    link.click();
+    check(id('detail').open&&active.id===eventId,'Diagnosis evidence mismatch');
+    id('close').click();
+   }
+  }
+  if(stats.diagnosis.areas.length>1){
+   change('diagnosisScope','1');
+   check(id('diagnosisScope').value==='1','Diagnosis scope switch');
+   change('diagnosisScope','0');
+  }
+  document.querySelector('[data-tab="overview"]').click();
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);

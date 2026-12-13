@@ -1,6 +1,7 @@
 //! Deterministic statistics over normalized observations in chronological order.
 mod classify;
 mod context;
+mod diagnosis;
 mod investigation;
 mod metrics;
 mod resources;
@@ -189,7 +190,8 @@ pub fn analyze(events: &[Event], cfg: &AnalysisConfig) -> Value {
         "traces":traces::traces(events),
         "scopes":scopes::summarize(events),
         "versions":versions::versions(events,cfg),
-        "investigation":investigation::investigate(events,cfg),
+        "diagnosis":diagnosis::diagnose(events,cfg),
+    "investigation":investigation::investigate(events,cfg),
         "resource_thresholds":{"min_requests":cfg.min_requests,"error_threshold_pct":cfg.error_threshold_pct,"latency_limit_ms":cfg.latency_limit_ms},
         "requests":requests,"success":requests-failed,"failed":failed,
         "error_rate":fraction(failed,requests),"statuses":codes,"errors":errors,

@@ -22,6 +22,7 @@ pub fn render(r: &Report, format: &str) -> Result<String, String> {
                 .replace("/*__SCOPES__*/", include_str!("scopes.js"))
                 .replace("/*__TOPOLOGY__*/", include_str!("topology.js"))
                 .replace("/*__WORKSPACE__*/", include_str!("workspace.js"))
+                .replace("/*__DIAGNOSIS__*/", include_str!("diagnosis.js"))
                 .replacen("__REPORT_JSON__", &data, 1)
         }
         "csv" => csv_events(r).map_err(|_| "CSV encoding failed")?,
