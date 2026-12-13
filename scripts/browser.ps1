@@ -320,6 +320,46 @@ $probe = @'
    change('diagnosisScope','0');
   }
   document.querySelector('[data-tab="overview"]').click();
+    {
+   const tab=k=>document.querySelector('[data-tab="'+k+'"]').click();
+   tab("flows");
+   check(!id("flows").hidden&&document.documentElement.scrollWidth<=innerWidth+1,"Flow map overflow");
+   const edge={env:"prod",account:"1",region:"b",from:"api",to:"db"};
+   const toy=flows.routesFor([edge,{...edge,basis:"parent_span"},{...edge,account:"2"}],JSON.stringify(["prod","1","b"]),"api");
+   check(toy.length===1&&toy[0].rows.length===2,"Route evidence or partition lost");
+   const firstEdge=stats.investigation?.dependencies[0];
+   if(firstEdge){
+    check(document.querySelector("#flows .flow-map path"),"Missing service map");
+    document.querySelector("#flows .service-node").click();
+    check(id("flowService").value===firstEdge.from,"Service focus failed");
+    document.querySelector("#flows .route-data button").click();
+    check(id("detail").open&&active.id===firstEdge.evidence[0],"Missing route evidence");
+    id("close").click();
+   }
+   id("flow-fall").click();
+   if(stats.traces.length){
+    const group=stats.traces[0],tree=flows.tree(group);
+    check(tree.order.length===group.ids.length&&tree.order.every(r=>r.start==null||r.start-tree.left<=tree.width),"Waterfall boundaries");
+    document.querySelector("#flows button.span-row").click();
+    check(id("detail").open&&active.id===tree.order[0].e.id,"Missing waterfall evidence");
+    id("close").click();
+   }
+   check(document.documentElement.scrollWidth<=innerWidth+1,"Waterfall overflow");
+   id("flow-play").click();change("flowPeriod","all");
+   if(allTimed.length){
+    const slider=id("flowCursor");
+    slider.value=slider.max;slider.dispatchEvent(new Event("input"));
+    document.querySelector("#flows .current button").click();
+    check(id("detail").open&&active.id===allTimed.at(-1).id,"Replay cursor");
+    id("close").click();
+    if(allTimed.length>1){
+     id("flowPlay").click();id("flowPlay").click();id("flowNext").click();
+     check(slider.value==="1","Replay restart and step");
+    }
+   }
+   check(document.documentElement.scrollWidth<=innerWidth+1,"Replay overflow");
+   tab("overview");
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
