@@ -1,0 +1,4 @@
+version account-id interface-id srcaddr dstaddr srcport dstport protocol packets bytes start end action log-status region vpc-id
+5 123456789012 eni-demo 192.0.2.5 192.0.2.4 41012 443 6 3 216 1767225600 1767225630 ACCEPT OK us-west-2 vpc-demo
+5 123456789012 eni-demo 192.0.2.5 192.0.2.4 41013 443 6 1 52 1767225630 1767225650 REJECT OK us-west-2 vpc-demo
+5 123456789012 eni-demo - - - - - - - 1767225650 1767225670 - SKIPDATA us-west-2 vpc-demo

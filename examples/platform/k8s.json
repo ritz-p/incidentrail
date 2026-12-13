@@ -1,0 +1,31 @@
+{
+  "apiVersion": "v1",
+  "kind": "EventList",
+  "cluster": "demo",
+  "items": [
+    {
+      "kind": "Event",
+      "type": "Warning",
+      "reason": "FailedScheduling",
+      "count": 3,
+      "lastTimestamp": "2026-01-01T00:00:30Z",
+      "involvedObject": {
+        "kind": "Pod",
+        "namespace": "team-a",
+        "name": "shop-api",
+        "uid": "pod-123"
+      }
+    },
+    {
+      "kind": "Event",
+      "type": "Normal",
+      "reason": "ScalingReplicaSet",
+      "eventTime": "2026-01-01T00:00:40Z",
+      "regarding": {
+        "kind": "Deployment",
+        "namespace": "team-a",
+        "name": "shop"
+      }
+    }
+  ]
+}
