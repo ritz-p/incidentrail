@@ -1,4 +1,5 @@
 //! Bounded local input, format detection, and conversion to a common event.
+mod changes;
 mod edge;
 mod object;
 mod plain;
@@ -13,6 +14,8 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader, Read};
 
 pub const FORMATS: &[&str] = &[
+    "terraform",
+    "github_actions",
     "otlp",
     "prometheus",
     "cloudwatch_metrics",
@@ -143,6 +146,7 @@ fn detect(sample: &str, name: &str, setting: &str) -> (Detection, Encoding) {
             .as_ref()
             .and_then(telemetry::signature)
             .or_else(|| telemetry::probe(sample))
+            .or_else(|| changes::probe(sample))
             .or(signature)
         {
             (fmt, 99)
@@ -242,6 +246,9 @@ impl Import<'_> {
                 return;
             }
         };
+        if changes::import(self, &root, line, format) {
+            return;
+        }
         if telemetry::import(self, &root, line, format) {
             return;
         }

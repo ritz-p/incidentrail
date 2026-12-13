@@ -1,0 +1,41 @@
+{
+  "env": "production",
+  "account": "111122223333",
+  "region": "us-west-2",
+  "application_service": "payments",
+  "deployment_workflows": [
+    "Ship payments"
+  ],
+  "workflow_runs": [
+    {
+      "id": 942,
+      "workflow_id": 150,
+      "name": "Ship payments",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+      "run_started_at": "2026-01-01T12:00:00Z",
+      "updated_at": "2026-01-01T12:02:00Z",
+      "repository": {
+        "full_name": "demo/payments"
+      },
+      "pull_requests": [
+        {
+          "number": 24
+        }
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "sha": "a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+      "files": [
+        {
+          "filename": "src/pool.rs",
+          "patch": "never-include-patch"
+        }
+      ]
+    }
+  ]
+}

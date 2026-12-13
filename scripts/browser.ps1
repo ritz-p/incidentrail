@@ -280,6 +280,14 @@ $probe = @'
    id('clearConfig').click();check(!changes.children.length,'Config not cleared');
    open('overview');id('reset').click();id('fit').click();
   }
+  if(id("changes")){
+    document.querySelector('[data-tab="changes"]').click();
+    check(document.querySelector("#changes article"),"Missing change records");
+    id("changeQuery").value="missing-change-473129";
+    id("changeQuery").dispatchEvent(new Event("input"));
+    check(!document.querySelector("#changes article"),"Change filtering failed");
+    document.querySelector('[data-tab="overview"]').click();
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
