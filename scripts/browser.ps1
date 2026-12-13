@@ -360,6 +360,49 @@ $probe = @'
    check(document.documentElement.scrollWidth<=innerWidth+1,"Replay overflow");
    tab("overview");
   }
+    {
+   const tab=k=>document.querySelector('[data-tab="'+k+'"]').click();
+   tab("boards");
+   const plots=()=>[...document.querySelectorAll("#boards .board-canvas")];
+   check(plots().length===3&&plots().every(c=>c.clientWidth&&c.width>0),"Dashboard chart missing");
+   const samples=[{ms:0,latency_ms:0,status:200},{ms:5,latency_ms:10,status:500},{ms:9,latency_ms:1000,status:503},{ms:10,latency_ms:20,status:404},{ms:null,latency_ms:2}];
+   const heat=boards.collect("heat",samples,0,10,2);
+   check(heat.count===3&&heat.bins[0].heat[0]===1&&heat.bins[1].heat[1]===1&&heat.bins[1].heat[6]===1,"Latency bin boundaries");
+   check(boards.collect("rate",samples,0,10,2).bins[1].value===100&&boards.collect("p95",samples,0,10,2).total===1000,"Metric aggregation");
+   const initial=boards.snapshot();
+   id("boardPair").click();id("boardSeconds").value="60";id("boardDates").click();
+   check(plots().length===6&&boards.window()[1]===60000,"Paired window layout");
+   const wheel=plots()[2],rect=wheel.getBoundingClientRect();
+   wheel.dispatchEvent(new WheelEvent("wheel",{clientX:rect.left+rect.width/2,clientY:rect.top+22,deltaY:-20,cancelable:true}));
+   check(boards.window()[1]-boards.window()[0]===30000&&plots().every(x=>x!==wheel),"Synchronized zoom failed");
+   const zoomed=boards.snapshot();
+   boards.restore(initial);boards.restore(zoomed);
+   check(boards.window()[1]-boards.window()[0]===30000,"Saved zoom lost");
+   id("boardFit").click();check(boards.window()[1]===60000,"Dashboard fit");
+   check(document.documentElement.scrollWidth<=innerWidth+1,"Dashboard overflows");
+   id("boardEdit").click();id("boardAdd").click();
+   const hostile="<img src=x onerror=alert(1)>";
+   id("boardTitle").value=hostile;id("boardTitle").dispatchEvent(new Event("input"));
+   id("boardQuery3").value="status:error";id("boardQuery3").dispatchEvent(new Event("input"));
+   id("boardApply").click();
+   const layout=JSON.parse(JSON.stringify(boards.snapshot()));
+   check(plots().length===8&&layout.widgets[3].query==="status:error","Widget add or query failed");
+   boards.restore(initial);boards.restore(layout);
+   check(!id("boards").querySelector("img")&&id("boards").textContent.includes(hostile),"Untrusted title rendered as markup");
+   for(const bad of [{...layout,schema:"future"},{...layout,viewport:[2,1]},{...layout,period:{...layout.period,length:0}},{...layout,widgets:[{type:"raw",title:"",query:""}]}]){
+    let rejected=false;
+    try{boards.restore(bad)}catch{rejected=true}
+    check(rejected&&plots().length===8,"Invalid dashboard accepted");
+   }
+   boards.restore({...initial,widgets:[{type:"events",query:"",title:""}]});
+   if(allTimed.length){
+    plots()[0].dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));
+    document.querySelector("#boards .board-links button.mono").click();
+    check(id("detail").open&&active.id===allTimed[0].id,"Board evidence mismatch");
+    id("close").click();
+   }
+   boards.restore(initial);tab("overview");
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);
