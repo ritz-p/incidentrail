@@ -288,6 +288,13 @@ $probe = @'
     check(!document.querySelector("#changes article"),"Change filtering failed");
     document.querySelector('[data-tab="overview"]').click();
   }
+  if(id('scopes')){
+   document.querySelector('[data-tab="scopes"]').click();
+   check(id('scopeSelect').options.length===stats.scopes.groups.length+1,'Scope count mismatch');
+   change('scopeSelect','0');
+   check(id('scopes').querySelectorAll('article').length===1,'Scope selection failed');
+   document.querySelector('[data-tab="overview"]').click();
+  }
   out.textContent='PASS '+JSON.stringify(result);
  }catch(err){out.textContent='FAIL '+err.message}
  document.body.replaceChildren(out);

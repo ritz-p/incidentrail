@@ -89,6 +89,13 @@ struct Logs {
     to: Option<String>,
     #[arg(long, default_value = "")]
     service: String,
+    /// Exact account ID before masking
+    #[arg(long, default_value = "")]
+    account: String,
+    #[arg(long, default_value = "")]
+    region: String,
+    #[arg(long, default_value = "")]
+    env: String,
     #[arg(long, default_value = "")]
     severity: String,
     #[arg(long, default_value = "")]
@@ -221,6 +228,9 @@ fn run(a: Logs, mode: &str) -> Result<u8, String> {
             .transpose()
     };
     let filter = Select {
+        env: a.env,
+        account: a.account,
+        region: a.region,
         from: bound(a.from)?,
         to: bound(a.to)?,
         service: a.service,
